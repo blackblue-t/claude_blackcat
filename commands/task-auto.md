@@ -35,7 +35,7 @@ description: 無人值守做「一個」WBS 任務：自己選任務、寫計畫
    **不等確認**——使用者在 `/task-init` 確認過這一列，就是授權。計畫只做這一列寫的事，
    碰到 WBS「不做」清單的東西一律不做。
 6. **實作與驗證**：照專案的 skills 與 rules 做（lean 是 ponytail，strict 是 TDD），worklog 照記。
-   做完跑專案的 build／type／lint／test。紅的就修，**同一個錯修三次還是紅** → 第 9 步的失敗處理。
+   做完跑專案的 build／type／lint／test。紅的就修；第二次還沒修好就派 `bug-investigator` 查原因再修，**同一個錯修三次還是紅** → 第 9 步的失敗處理。
 7. **審查**：`claude -p "/review-code" --dangerously-skip-permissions`，讀 worklog 的 verdict。
    needs-fix 就修完再審，最多 2 輪；escalate 或 2 輪後還沒過 → 第 9 步的失敗處理。
 8. **提交**：照 `commit.md` 步驟 1～6（含 WBS 同步：那一列改「完成 MM-DD」）。**不推送、

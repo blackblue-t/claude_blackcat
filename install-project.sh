@@ -75,6 +75,9 @@ RENAMED_COMMANDS="plans:clean-plan tidy:clean-plan"
 WRITING_SKILLS="speak-human-tw humanizer"
 # Reply styles: inert until picked with /output-style, so both presets ship them.
 PRESET_STYLES="terse plain-language"
+# Subagents both presets ship: each does work whose output is long and whose
+# answer is short, so the main session only pays for the answer.
+PRESET_AGENTS="code-finder check-runner bug-investigator"
 UI_COMMANDS="ui-style ui-add ui-site ui-page pm-choose"
 UI_AGENTS="ui-builder"
 UI_SKILLS="ui-style-compliance package-manager"
@@ -583,6 +586,10 @@ run_doctor() {
         n="$(basename "$f" .md)"; m="$(cmd_model "$n")"
         printf "  /%-14s %s\n" "$n" "${m:-(main)}"
     done | sort -k2 | awk '{printf "%-34s", $0; if (NR%2==0) printf "\n"} END {if (NR%2) printf "\n"}'
+    for f in "$DEST"/agents/*.md; do
+        [ -f "$f" ] || continue
+        printf "  agent %-20s %s\n" "$(basename "$f" .md)" "$(awk '/^---$/{n++; next} n==1 && /^model:/{print $2; exit}' "$f")"
+    done
     grep -l '^model: claude-fable-5[[:space:]]*$' "$DEST"/commands/*.md >/dev/null 2>&1 \
         && echo "  => some commands pin claude-fable-5 (old, dearer): run blackcat --update"
     [ "$(cmd_model review-code)" = "fable" ] \
@@ -636,6 +643,7 @@ else
         [ "$PRESET" = "strict" ] && COMMANDS="$STRICT_COMMANDS" || COMMANDS="$LEAN_COMMANDS"
     fi
     [ -z "$STYLES" ] && STYLES="$PRESET_STYLES"
+    AGENTS="$PRESET_AGENTS $AGENTS"
     echo "[preset] $PRESET"
 fi
 
@@ -1284,6 +1292,19 @@ if [ -f "$DEST/commands/go.md" ]; then
     for c in sync next review-deep; do ensure_cmd "$c" /go; done
 fi
 [ -f "$DEST/commands/task-next.md" ] && ensure_cmd task-auto "bcd --loop"
+# Same for agents a command dispatches by name.
+ensure_agent() { # $1=agent $2=needed by
+    [ -f "$DEST/agents/$1.md" ] && return 0
+    [ -f "$SCRIPT_DIR/agents/$1.md" ] || return 0
+    mkdir -p "$DEST/agents"
+    cp "$SCRIPT_DIR/agents/$1.md" "$DEST/agents/$1.md"
+    echo "[new] agents/$1 (used by $2)"
+}
+if [ -f "$DEST/commands/go.md" ]; then
+    for a in $PRESET_AGENTS; do ensure_agent "$a" "/go /plan /verify"; done
+fi
+[ -f "$DEST/commands/build-fix.md" ] && ensure_agent build-error-resolver /build-fix
+[ -f "$DEST/commands/e2e.md" ] && ensure_agent e2e-runner /e2e
 case " $NEW_CMDS " in *" review-deep "*)
     if grep -q '^model: fable[[:space:]]*$' "$DEST/commands/review-code.md" 2>/dev/null; then
         echo "[cost] /review-code runs after every task and is still on fable in this project."

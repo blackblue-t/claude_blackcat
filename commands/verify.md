@@ -23,6 +23,9 @@ model: sonnet
 
 ## 說明
 
+專案有 `check-runner` agent（`.claude/agents/check-runner.md`）時，第 1～4 項派它跑，只收紅綠與
+失敗重點，測試輸出不會塞進目前的對話；第 5、6 項自己做。沒有就全部自己跑。
+
 依以下確切順序執行驗證：
 
 ### 1. 建置檢查

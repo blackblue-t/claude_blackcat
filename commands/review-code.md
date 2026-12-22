@@ -23,7 +23,8 @@ model: opus
 
 ### 0. 機器檢查門檻（先跑，紅了就別審）
 
-跑專案的 build / type / lint / test（等同 `/verify` 的檢查）。
+跑專案的 build / type / lint / test（等同 `/verify` 的檢查）。有 `check-runner` agent 就派它跑，
+只收結果；它回報的結束碼（exit）不是 0 就算紅。
 
 - **紅的** → 停下，回報失敗內容，**不進入審查**——建置壞掉的程式碼
   不值得花貴模型逐行看，先修好再回來。

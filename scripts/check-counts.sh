@@ -54,6 +54,16 @@ for n in $(grep -m1 '^PRESET_STYLES=' install-project.sh | sed 's/^[^"]*"//; s/"
     [ -f "output-styles/$n.md" ] || bad "PRESET_STYLES: output-styles/$n.md missing"
 done
 
+for n in $(grep -m1 '^PRESET_AGENTS=' install-project.sh | sed 's/^[^"]*"//; s/".*//'); do
+    [ -f "agents/$n.md" ] || bad "PRESET_AGENTS: agents/$n.md missing"
+done
+
+echo "[dispatch] agents named in commands exist"
+# matches: **name** agent / `name` agent
+for n in $(grep -ohE '(\*\*|`)[a-z0-9-]+(\*\*|`) agent' commands/*.md | sed -E 's/[*`]//g; s/ agent$//' | sort -u); do
+    [ -f "agents/$n.md" ] || bad "a command dispatches agent $n, but agents/$n.md does not exist"
+done
+
 echo "[ui-library] catalog vs style folders"
 if [ -d ui-library ]; then
     styles=0

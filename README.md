@@ -1,6 +1,6 @@
 # claude_blackcat
 
-**版本：v26.11.4**（版號規則：`v年.月.當月第幾版`，年取西元後兩碼）
+**版本：v26.12.1**（版號規則：`v年.月.當月第幾版`，年取西元後兩碼）
 
 個人 Claude Code 設定同步 repo。全域偏好跟人走，工作流跟專案走。**第一次用、或忘記該打哪個指令，先看 [WORKFLOW.md](WORKFLOW.md)（一頁版使用指南）**；這份 README 是完整說明書。
 
@@ -461,11 +461,21 @@ bcd --clean         # 移除 worktree、刪已合併分支
 
 ---
 
-## Agents（18）與 Output Styles（17）
+## Agents（21）與 Output Styles（17）
 
-皆為選裝庫，預設 preset **不裝**（與 skills 同概念重疊，遵守「同一概念只留一層」）。真的需要再 `--agents` / `--output-styles` 指定：
+**Agent（子代理）是什麼**：放在專案 `.claude/agents/` 的說明檔，每個檔定義一個幫手（用途、可用工具、模型）。主 session 把一件事派給它，它在**自己的獨立 context** 做完，只把結論帶回來。適合「過程很長、答案很短」的工作；它自己一樣花 token，所以不是越多越好。用法見 [WORKFLOW.md](WORKFLOW.md) 第 7 節。
 
-- **Agents**：planner、architect、tdd-guide、code-reviewer、security-reviewer、build-error-resolver、e2e-runner、refactor-cleaner、doc-updater、docs-lookup、database-reviewer、python-reviewer、typescript-reviewer、rust-reviewer、rust-build-resolver、pytorch-build-resolver、chief-of-staff、ui-builder（`--ui` 自動裝）
+兩個 preset 都會裝這三個：
+
+| Agent | 做什麼 | 模型 | 誰會派它 |
+|:--|:--|:--|:--|
+| **code-finder** | 找功能在哪、誰呼叫它、改了影響誰；只回檔案:行號 | sonnet | `/plan`，或你直接叫 |
+| **check-runner** | 跑建置、型別、lint、測試；只回紅綠和失敗重點 | haiku | `/verify`、`/review-code` |
+| **bug-investigator** | 查執行期 bug 的根本原因，附證據；不動手修 | opus | `/go`（同一個錯修兩次還在時） |
+
+`--ui` 另外裝 ui-builder；裝了 `/build-fix`、`/e2e` 會自動補它們要用的 agent。其餘是選裝庫，要用再 `blackcat --agents <名稱>`，output styles 用 `--output-styles`：
+
+- **選裝 Agents**：planner、architect、tdd-guide、code-reviewer、security-reviewer、build-error-resolver、e2e-runner、refactor-cleaner、doc-updater、docs-lookup、database-reviewer、python-reviewer、typescript-reviewer、rust-reviewer、rust-build-resolver、pytorch-build-resolver、chief-of-staff、ui-builder（`--ui` 自動裝）
 - **Output Styles（回覆方式，兩個 preset 都會裝）**：只改 Claude 在對話裡回覆你的寫法，不影響程式碼與文件（那是全域註記寫法管的）。`terse` 趕工用，只給結果和下一步，不解釋過程；`plain-language` 先用白話講結論與影響，再列技術細節，術語第一次出現附一句白話。在 Claude Code 打 `/output-style` 選，或在專案 `.claude/settings.json` 寫 `"outputStyle": "plain-language"` 固定下來。不選就是預設回覆方式
 - **Output Styles（文件模板）**：01-prd-product-spec、02-bdd-scenario-spec、03-architecture-design-doc、04-ddd-aggregate-spec、05-api-contract-spec、06-tdd-unit-spec、07-code-review-checklist、08-security-checklist、09-database-schema-spec、10-backend-python-impl、11-frontend-component-bdd、12-integration-contract-suite、13-data-contract-evolution、14-ci-quality-gates、15-Vision-output（適合要產出規格文件的場合）
 
@@ -547,6 +557,7 @@ Select common rules (Enter for all, n for none, numbers to pick): 2 9
 
 | 版本 | 日期 | 內容 |
 |:--|:--|:--|
+| **v26.12.1** | 2026-12-22 | **Agent**：preset 開始附三個（code-finder、check-runner、bug-investigator），並接進 /plan、/verify、/review-code、/go、/task-auto；修掉 /plan、/tdd、/e2e、/hub-delegate、/suggest-mode 指向沒安裝或不存在的 agent；`--doctor` 列出 agent 用的模型；check-counts 會檢查指令派的 agent 存不存在；WORKFLOW.md 加 agent 用法 |
 | **v26.11.4** | 2026-11-16 | 專案體檢後的一批修正。**花費**：/review-code 預設改 opus＋medium，新增 /review-deep（fable）只給關鍵任務，/go 判三級；`blackcat --models save\|balanced\|max` 一鍵設定；`blackcat --doctor` 體檢。**同步**：新增 /sync，/go 開工前拉、/commit 收尾問推送（`PUSH=ask\|auto\|never`）。**連續開發**：`bcd --loop` 一個任務一個全新 session，/task-auto。**記憶**：rules 不再 @import（原本載入兩次、沒挑的也載入），自動移轉；看板 hook 上限 40 行、session 存檔 60 行留 10 份、worklog 與教訓加上限。**使用**：新增 /next；WORKFLOW.md 重寫成一頁版指南 |
 | **v26.11.3** | 2026-11-16 | 模型路由改用別名 `fable`：原本寫死的 `claude-fable-5` 是第一代，比現行版本貴而且不會跟著升級；任何一次 `blackcat`（含 `--update`）會把專案裡的舊值改成別名，其他自選的模型不動 |
 | **v26.11.2** | 2026-11-09 | 修 `scripts/check-counts.sh` 從未進版控（`.gitignore` 早期的 `scripts/` 規則擋掉，環境重開就消失）：規則改成只擋根目錄的 ECC 資料夾，腳本重建並加一項檢查「README 指到的檔案不能被 gitignore」 |

@@ -82,6 +82,9 @@ description: 一條龍指令：需求 → 計畫（唯一人工關卡）→ 執�
 - **一般任務** → 主 session 直接實作；strict preset（裝了
   tdd-workflow）就照 TDD 紀律走。全程遵守 worklog 紀律。
 
+同一個錯修兩次還在 → 不要再猜第三次，派 `bug-investigator` agent 查原因（把重現方式和試過的
+修法告訴它），照它的證據修。專案沒裝就自己照「先重現、再找原因」做。
+
 實作告一段落先跑 `/verify` 的機器檢查（build/type/lint/test）——紅的
 就地修完再進審查，不要把壞掉的東西送去審。
 

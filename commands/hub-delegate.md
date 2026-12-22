@@ -11,7 +11,7 @@ description: 協調 Agent 委派執行任務，分析任務特性並建議最適
 ## 流程
 
 1. **任務分析** -- 解析任務複雜度、所需技能、風險等級
-2. **Agent 匹配** -- 從 13 個 Agent 中選擇最適合的
+2. **Agent 匹配** -- 讀 `.claude/agents/*.md` 的 `description`，從**實際裝了的**裡面選；都不合適就用內建的 general-purpose
 3. **人類確認** -- 呈現建議，等待你的決定
 4. **執行追蹤** -- Agent 執行完畢後回報結果
 
@@ -44,18 +44,5 @@ Agent 建議:
 
 ## 可用 Agent
 
-| Agent | 專長 |
-| :--- | :--- |
-| planner | 功能規劃（opus） |
-| architect | 架構設計（opus） |
-| code-quality-specialist | 程式碼審查 |
-| security-infrastructure-auditor | 安全稽核 |
-| test-automation-engineer | 測試自動化 |
-| tdd-guide | TDD 引導 |
-| e2e-validation-specialist | E2E 測試 |
-| build-error-resolver | 建置修復 |
-| refactor-cleaner | 死碼清理 |
-| documentation-specialist | 文檔生成 |
-| deployment-expert | 部署運維 |
-| workflow-template-manager | 模板管理 |
-| general-purpose | 通用任務 |
+以專案的 `.claude/agents/` 為準，不要建議沒安裝的。要加裝：`blackcat --agents <名稱>`，
+可選的名稱用 `blackcat --list` 看。
