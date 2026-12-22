@@ -3,7 +3,7 @@ description: 機器檢查：跑建置、型別、lint、測試，回報紅綠。
 model: sonnet
 ---
 <!-- 模型路由：跑指令看輸出是機械活，sonnet 就夠。判斷性的審查交給
-     /review-code（Fable）。 -->
+     /review-code（opus）。 -->
 
 # 機器檢查（/verify）
 
@@ -14,7 +14,7 @@ model: sonnet
 | 做什麼 | **跑指令**：build / type / lint / test | **讀程式碼**：diff 逐行看 |
 | 找什麼 | 工具會報的錯（編譯失敗、測試紅） | 工具報不出的錯（邏輯漏洞、安全、爛測試） |
 | 答案 | PASS / FAIL | verdict: pass / needs-fix + findings |
-| 模型 | sonnet（便宜） | Fable（貴） |
+| 模型 | sonnet（便宜） | opus（較貴） |
 | 何時 | 隨時想確認沒壞掉 | 一段工作完成、要提交之前 |
 
 一句話：**verify 問「跑得起來嗎」，review-code 問「寫得對嗎」。**

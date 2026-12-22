@@ -3,7 +3,7 @@ description: 審查 worklog 記錄的變更範圍（不掃全專案）：逐行�
 model: opus
 ---
 <!-- 模型路由：一般任務的審查用 opus。每個任務都會跑一次審查，所以這裡是最大的重複花費，
-     不預設最貴的模型。關鍵任務（認證、金流、資料遷移…）改跑 /review-deep（fable）。
+     不預設最貴的模型。關鍵任務（認證、金流、資料遷移…）改跑 /review-deep（強度升一級）。
      總表見 README「模型路由」。 -->
 
 # 程式碼審查（worklog 範圍）
@@ -72,7 +72,7 @@ model: opus
 - **驗證缺口**：worklog 標了 `verify: 未驗證` 的條目，指出該補什麼驗證。
 - **測試品質**：拿 UI 文案當斷言（改文字就紅）、快照全包、為覆蓋率湊數
   的測試。標 `[fix]`，要求改用 role / data-testid 與行為斷言，或刪掉湊數的。
-- **規格收斂**：`.claude/plans/` 有本次工作的 spec 或 requirements 文件時，
+- **規格收斂**：`docs/` 的規格書或 `.claude/plans/` 有本次工作的 spec、requirements 時，
   拿實作逐條對照，抓三種問題：
   - 漏做：規格寫了、實作沒有
   - 範圍蔓延：實作了規格沒寫的功能

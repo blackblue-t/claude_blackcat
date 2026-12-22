@@ -1,6 +1,6 @@
 # claude_blackcat
 
-**版本：v26.12.2**（版號規則：`v年.月.當月第幾版`，年取西元後兩碼）
+**版本：v26.12.3**（版號規則：`v年.月.當月第幾版`，年取西元後兩碼）
 
 個人 Claude Code 設定同步 repo。全域偏好跟人走，工作流跟專案走。**第一次用、或忘記該打哪個指令，先看 [WORKFLOW.md](WORKFLOW.md)（一頁版使用指南）**；這份 README 是完整說明書。
 
@@ -53,7 +53,7 @@ blackcat --no-rules   :: 跳過規範選單（CI / 腳本用；非互動環境�
 blackcat --ui         :: 加裝前端包（風格庫選風格、/ui-style /ui-site /ui-page、截圖驗收）
 blackcat --pm         :: （已併入兩個 preset，不用另外裝）
 blackcat --doctor     :: 體檢：每個 session 一開始載入多少東西、哪些檔案在變大、每個指令用哪個模型、git 狀態（只讀）
-blackcat --models balanced :: 一鍵設定模型：save（全部降一級）／balanced（預設）／max（全部最強）；不帶參數是逐項挑
+blackcat --models balanced :: 一鍵設定模型：save（最省）／balanced（預設）；不帶參數是逐項挑
 blackcat --update     :: 純更新模式：blackcat repo 更新後，刷新專案裡已裝且有變動的項目
 blackcat --usage      :: 用量統計：這個專案的 skills/commands/agents 各用過幾次、哪些裝了沒用過（別名 --skill-freq）
 blackcat --graphify   :: 加裝 Graphify 知識圖譜（實驗性，實測沒幫助，見下方說明）
@@ -71,8 +71,8 @@ blackcat --skills django-tdd --agents python-reviewer   :: 手動指定
 
 | Preset | 適用 | Skills | Commands |
 |:--|:--|:--|:--|
-| `--lean`（預設） | side project、原型、快速迭代 | ponytail、ponytail-review、worklog、session-etiquette、wbs、package-manager | 入口 /next /go；需求 /grill /grill-ui /grill-doc /spec；計畫 /plan /clean-plan；WBS /task-init /task-add /task-next /task-status /time-log /task-auto；檢查 /verify /review-code /review-deep /lint-rule；收尾 /commit /sync /learn /save-session；其他 /dispatch /session /pm-choose |
-| `--strict` | 正式產品、多人協作 | tdd-workflow、verification-loop、worklog、session-etiquette、wbs、package-manager | lean 全部 + /tdd |
+| `--lean`（預設） | side project、原型、快速迭代 | ponytail、ponytail-review、worklog、session-etiquette、wbs、package-manager、doc-writing | 入口 /next /go；需求與文件 /grill /grill-ui /grill-doc /spec /doc；計畫 /plan /clean-plan；WBS /task-init /task-add /task-next /task-status /time-log /task-auto；檢查 /verify /review-code /review-deep /lint-rule；收尾 /commit /sync /learn /save-session；其他 /dispatch /session /pm-choose |
+| `--strict` | 正式產品、多人協作 | tdd-workflow、verification-loop、worklog、session-etiquette、wbs、package-manager、doc-writing | lean 全部 + /tdd |
 | `--writing`（疊加） | 會產出對外文字的專案 | speak-human-tw、humanizer | — |
 
 > lean 和 strict **刻意互斥**：ponytail 的「測試留最小 check」和 tdd-workflow 的「強制 80% 覆蓋率」觸發條件相同、指令互相矛盾，同裝會讓行為不可預測。要混用請自行 `--skills` 指定。`--writing` 則跟兩者都不衝突（不同場域）。
@@ -85,23 +85,23 @@ blackcat --skills django-tdd --agents python-reviewer   :: 手動指定
 
 ### 模型路由
 
-分工原則：**花費跟風險成正比**。只做一次的思考（需求、規格、WBS、計畫）用 Fable；每個任務都會跑的審查預設用 Opus，只有關鍵任務才用 Fable；執行用 Opus；機械收尾用 Sonnet。
+分工原則：**要動腦的用 Opus，照步驟做的用 Sonnet**。不使用 Fable。
 
-| 路線 | 指令 | `balanced`（預設） | `save` | `max` |
-|:--|:--|:--|:--|:--|
-| 一次性的思考 | /grill /grill-doc /spec /task-init /plan | fable | opus | fable |
-| 每個任務的審查 | /review-code | opus | sonnet | fable |
-| 關鍵任務的審查 | /review-deep | fable | opus | fable |
-| 主迴圈（執行） | /go /task-next 等沒寫 model 的 | 不動（全域預設 opus） | sonnet | 不動 |
-| 機械收尾 | /commit /sync /next /verify 等 | sonnet | sonnet | sonnet |
+| 路線 | 指令 | `balanced`（預設） | `save`（最省） |
+|:--|:--|:--|:--|
+| 思考與寫文件 | /grill /grill-doc /spec /doc /task-init /plan | opus | opus |
+| 每個任務的審查 | /review-code | opus | sonnet |
+| 關鍵任務的審查 | /review-deep | opus | opus |
+| 主迴圈（執行） | /go /task-next 等沒寫 model 的 | 不動（全域預設 opus） | sonnet |
+| 收尾與查狀態 | /commit /sync /next /verify 等 | sonnet | sonnet |
 
-`blackcat --models save|balanced|max` 一次設定整個專案。每百萬 token 的價格（輸入／輸出，2026-11）：fable 8／40、opus 4／20、sonnet 2／10 美元。
+`blackcat --models save|balanced` 一次設定整個專案。每百萬 token 的價格（輸入／輸出）：opus 4／20、sonnet 2／10 美元。舊專案裡設成 fable 的，任何一次 `blackcat`（含 `--update`）都會自動改成 opus。
 
-`/go` 開頭會判任務等級：**快車道**（小改，不開審查）、**一般**（`/review-code`）、**關鍵**（登入權限、金流、資料遷移、刪資料、對外介面、並行 → `/review-deep`），並用一句話告訴你，你可以改。模型一律寫別名（`fable`、`opus`、`sonnet`），會自動跟著最新版；舊版寫死的 `claude-fable-5` 比現行版本貴，`blackcat --update` 會自動改掉。
+`/go` 開頭會判任務等級：**快車道**（小改，不開審查）、**一般**（`/review-code`）、**關鍵**（登入權限、金流、資料遷移、刪資料、對外介面、並行 → `/review-deep`），並用一句話告訴你，你可以改。模型一律寫別名（`opus`、`sonnet`），會自動跟著最新版。
 
 **換模型有隱藏成本**：指令的 `model:` 跟當下 session 的模型不同時，那一輪整段對話要重讀、沒有快取折扣（官方文件的說法）。所以 `/grill`、`/plan`、`/task-init` 這類指令在新 session 或 `/clear` 後跑最省；`/go` 內部的計畫與提交都用主迴圈模型、審查開在獨立 session，不會踩到這個問題。
 
-**初始化精靈**：專案**第一次**安裝時（模型路由指令剛被複製進去），安裝器會自動跑模型設定精靈——先用 claude CLI 探測 `fable` 是否可用（一次極小的 API 呼叫；不可用時 plan/review 預設自動降為 opus），然後逐階段詢問 plan / review / commit / 主迴圈各用哪個模型（Enter 保留預設、可輸入 1-4 或完整模型 ID）。選擇寫進**該專案的**指令副本與 `.claude/settings.json`，所以每個專案可以路由不同。重跑不會再問；想改用 `blackcat --models` 重開精靈。專案自選的模型受更新機制保護：比對時忽略 model 行、更新時保留專案的選擇。
+**初始化精靈**：專案**第一次**安裝時（模型路由指令剛被複製進去），安裝器會自動跑模型設定精靈，逐階段詢問 plan / review / commit / 主迴圈各用哪個模型（Enter 保留預設、可輸入 1-4 或完整模型 ID）。選擇寫進**該專案的**指令副本與 `.claude/settings.json`，所以每個專案可以路由不同。重跑不會再問；想改用 `blackcat --models` 重開精靈。專案自選的模型受更新機制保護：比對時忽略 model 行、更新時保留專案的選擇。
 
 **什麼可以指定模型**（常見誤會：skill 不行）：
 
@@ -116,12 +116,11 @@ blackcat --skills django-tdd --agents python-reviewer   :: 手動指定
 
 ```
   Current routing:
-    1) /clean-plan   sonnet          6) /learn        sonnet
-    2) /commit       sonnet          7) /merge        sonnet
-    3) /dispatch     sonnet          8) /plan         fable
-    4) /grill-doc    fable  9) /review-code  fable
-    5) /grill        fable 10) main loop     (inherits global)
-  Change which? (numbers separated by spaces, Enter = keep all): 8 10
+    1) /commit       sonnet
+    2) /plan         opus
+    3) /review-code  opus
+    4) main loop     (inherits global setting)
+  Change which? (numbers separated by spaces, Enter = keep all): 3
 ```
 
 也可以直接編輯專案裡的 `.claude/commands/<指令>.md`，改第一行 `model:` 即可——**專案自選的模型受更新機制保護**，`blackcat --update` 會保留不覆蓋。
@@ -130,10 +129,8 @@ blackcat --skills django-tdd --agents python-reviewer   :: 手動指定
 
 **臨時換**：session 裡打 `/model` 換整個 session 的主迴圈模型（不影響指令自己的路由）。
 
-執行 → 審查 → 提交靠 **worklog 接力**：執行時 worklog skill 把每個變更（動了哪些檔、做了什麼、驗證結果）追加到專案的 `.claude/worklog.md`；`/review-code` **只讀 worklog + 列出檔案的 git diff**（不掃全專案，Fable 的錢花在刀口上），結論寫回 worklog；`verdict: pass` 後 `/commit` 用 Sonnet 只 stage 紀錄過的檔案、寫 commit message、提交並歸檔 worklog。worklog skill 與 `/commit` 已加入 lean/strict 兩個 preset。
+執行 → 審查 → 提交靠 **worklog 接力**：執行時 worklog skill 把每個變更（動了哪些檔、做了什麼、驗證結果）追加到專案的 `.claude/worklog.md`；`/review-code` **只讀 worklog + 列出檔案的 git diff**（不掃全專案，省 token），結論寫回 worklog；`verdict: pass` 後 `/commit` 用 Sonnet 只 stage 紀錄過的檔案、寫 commit message、提交並歸檔 worklog。worklog skill 與 `/commit` 已加入 lean/strict 兩個 preset。
 
-> Fable 5 是 Opus 之上的模型級別、單價較高，所以只配給規劃與審查；用之前先在 CLI 打 `/model` 確認你的方案看得到 Fable，看不到就把兩個 frontmatter 降回 `opus`。
->
 > **驗證路由是否生效**：別問模型「你是誰」——session 系統提示詞不隨斜線指令的 `model:` 更新，自報不可靠（實測結論）。要驗就用外部觀測：`/status`、API 用量紀錄，或 dispatcher stdout 的模型回顯（任務層 `model:` 已實測確證生效）。
 
 ### 一條龍：`/go`（日常建議入口）
@@ -160,13 +157,13 @@ blackcat --skills django-tdd --agents python-reviewer   :: 手動指定
 user 提需求（日常直接 /go，以下是它串起來的全圖）
   │
   ▼
-/grill（Fable）第一題永遠是範疇分級 scope: demo / mvp / full
+/grill（Opus）第一題永遠是範疇分級 scope: demo / mvp / full
   │   拷問深度隨 scope 縮放 → requirements 文件（含交接指紋 3-5 條）
   ▼
-/spec（Fable，依 scope）demo 跳過｜mvp 可選 PRD-lite｜full 建議 PRD+BDD
+/spec（Opus，依 scope）demo 跳過｜mvp 可選 PRD-lite｜full 建議 PRD+BDD
   │   規格先於任務拆解，防範疇蔓延
   ▼
-/plan（Fable）架構 + 拆階段；回報指紋命中數
+/plan（Opus）架構 + 拆階段；回報指紋命中數
   │   獨立且檔案不重疊的任務 → 匯出 .claude/tasks/（含「完成程序」固定段落）
   │   ⏸ 計畫確認 = /go 全程唯一必停的人工關卡
   ▼
@@ -177,7 +174,7 @@ user 提需求（日常直接 /go，以下是它串起來的全圖）
   │         --windows 開實體終端視窗（標題 bc-<任務>，不搞混、可即時盯）
   │         → /dispatch --merge 合進整合分支（衝突停下協助解）
   ▼
-/review-code（Fable，獨立 session——/go 用 headless 自動開）
+/review-code（Opus，獨立 session——/go 用 headless 自動開）
   │   只讀 worklog(.d) + 列出檔案的 diff，不掃全庫
   │   finding 分級：[fix] 主 session 修（修/審分離）→ 限縮重審，上限 2 輪
   │              [design] 回 /plan｜[requirement] 回 /grill（escalate 必停）
@@ -200,7 +197,7 @@ user check：git log 確認、push 由你決定 → /dispatch --clean 收 worktr
 
 風格庫與 ui-style-compliance 移植自同事的 [claude-GUNDAM-zh-tw](https://github.com/bheadwei/claude-GUNDAM-zh-tw)（MIT），風格檔上游見「參考來源」。風格庫是**參考風格，不是品牌授權**：產出的介面不放對方 logo、品牌名與招牌文案。裝 UI 包時另外抓 [ui-ux-pro-max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill)（MIT），**只用來查使用體驗**（無障礙、觸控、表單、導覽、圖表），安裝時會在它的說明開頭加一行註記，不讓它拿自己的風格與色盤建議蓋過 DESIGN.md；它不受 `--update` 管，追新版跑 `blackcat --ui-refresh`。舊版會一起抓的 Hallmark 已停用：它的規則會跟選定的品牌風格衝突（例如禁止大寫小標、純白底），檢查腳本對每個非 Hallmark 產出的頁面都報錯，還看不懂中文的假數據；任何一次 `blackcat`（含 `--update`）都會把專案裡的舊副本移到 `.claude/backups/`。
 
-**`/verify` vs `/review-code`**（最容易搞混的一對）：verify 問「**跑得起來嗎**」——跑 build/type/lint/test 看紅綠，機械活、用 sonnet、隨時可跑；review-code 問「**寫得對嗎**」——讀 diff 找工具報不出的錯（邏輯漏洞、安全、爛測試），用 Fable、一段工作完成才跑。兩者是**門檻與判斷**的關係：`/review-code` 第 0 步會自己先跑機器檢查，**紅的就停下不審**（建置壞掉的程式碼不值得花貴模型逐行看）。所以你平常不必特地跑 `/verify`，它是給「我只想知道現在有沒有壞」的時刻用的。
+**`/verify` vs `/review-code`**（最容易搞混的一對）：verify 問「**跑得起來嗎**」——跑 build/type/lint/test 看紅綠，機械活、用 sonnet、隨時可跑；review-code 問「**寫得對嗎**」——讀 diff 找工具報不出的錯（邏輯漏洞、安全、爛測試），用 opus、一段工作完成才跑。兩者是**門檻與判斷**的關係：`/review-code` 第 0 步會自己先跑機器檢查，**紅的就停下不審**（建置壞掉的程式碼不值得花貴模型逐行看）。所以你平常不必特地跑 `/verify`，它是給「我只想知道現在有沒有壞」的時刻用的。
 
 ### 多 session 分工：`/session`
 
@@ -266,7 +263,7 @@ bcd --clean         # 移除 worktree、刪已合併分支
 
 **審查核心改用 Claude Code 內建 `/code-review`**：`/review-code` 只當外殼——先跑機器檢查、從 worklog 決定範圍、呼叫內建審查（第一輪 high、重審 medium），再自己補四項內建不查的：驗證缺口、測試品質、**規格收斂**（對照需求文件找漏做、範圍蔓延、描述失真）、**文件債**（改了介面卻沒更新文件，列為 `[fix]`）。內建審查不存在時退回自審。
 
-**審查修復迴圈**（needs-fix 之後）：審查者（Fable）給每個 finding 標級——`fix`（不動介面/資料格式/依賴/需求 → **主 session 修**,修的人與審的人分離）、`design`（回 /plan）、`requirement`（回 /grill）；有高層級 finding 整輪不修小的。修完做**限縮重審**（只看 finding + Fix 條目 + 修復 diff）,上限 2 輪,過不了就升級給使用者裁決。修復由 `/commit` 在整合分支上先行提交再合併回 main。
+**審查修復迴圈**（needs-fix 之後）：審查者給每個 finding 標級——`fix`（不動介面/資料格式/依賴/需求 → **主 session 修**,修的人與審的人分離）、`design`（回 /plan）、`requirement`（回 /grill）；有高層級 finding 整輪不修小的。修完做**限縮重審**（只看 finding + Fix 條目 + 修復 diff）,上限 2 輪,過不了就升級給使用者裁決。修復由 `/commit` 在整合分支上先行提交再合併回 main。
 
 **安全設計**：任務由 /plan 匯出時強制檔案不重疊、內容自足（headless session 沒有對話上下文）；每個 session 只寫自己的 `.claude/worklog.d/<slug>.md`（合併不衝突）；只 commit 不 push 不 merge；失敗的任務留 log 在 `.claude/dispatch-logs/`。
 
@@ -287,6 +284,23 @@ bcd --clean         # 移除 worktree、刪已合併分支
 
 - `blackcat --graphify`：裝上（需先 `uv tool install graphifyy`）。只建議用在**超大、單一語言、靠 import 串起來**的程式庫，裝完過一兩週用 `blackcat --usage` 看實際有沒有被查詢。
 - `blackcat --graphify-remove`：拆掉。呼叫 graphify 自己的移除指令（只限這個專案，不動全域），移掉 skill、CLAUDE.md 的 graphify 段落、settings.json 的 hook、git 的 post-commit／post-checkout 區段；`graphify-out/` 會先告訴你大小，問過才刪。
+
+### 專案文件：`/doc`
+
+```
+/doc 會議 逐字稿.txt 筆記.md     整理成會議紀錄，每條決議標出處
+/doc 需求 <子系統>              從會議紀錄寫需求確認書；再跑一次就更新成下一版
+/doc 規格 <子系統>              從需求確認書寫規格書，附需求追溯表
+/doc 設計 <子系統>              寫系統設計書
+/doc word <檔案.md>            只產 Word
+```
+
+- 內容寫在 `docs/` 的 md（進 git、看得到差異），Word 由腳本產生：封面、目錄、簽核頁、修訂記錄、頁首文字與 logo、頁碼。全文微軟正黑體，同一層標題字級一致，產完自動檢查。
+- 甲乙方、專案名、logo、頁首寫在 `docs/doc-config.json`，換客戶只改這份；單一文件要不同就寫在該檔開頭。
+- 找不到來源的內容標【待確認】，不編造。逐字稿原檔放 `docs/meetings/raw/`，不進 git。
+- 需要 Python 與 `pip install python-docx`。
+- 小專案不用這套：`/grill` → `/spec` 一份就夠，要給客戶看再 `/doc word`。
+- 作法參考同事的 project-docs：一份文件只回答一個問題、範本集中一處、需求與情境有編號。他那套只管內部文件，會議紀錄、客戶簽核與 Word 是這裡加的。
 
 ### 專案自己的 lint：`/lint-rule`
 
@@ -370,7 +384,7 @@ bcd --clean         # 移除 worktree、刪已合併分支
 
 ---
 
-## Skills 詳解（28 個）
+## Skills 詳解（29 個）
 
 ### 常駐哲學（lean preset）
 
@@ -401,6 +415,7 @@ bcd --clean         # 移除 worktree、刪已合併分支
 |:--|:--|:--|
 | **ui-style-compliance** | 寫任何前端程式碼、跑 /ui-site /ui-page、呼叫 pencil 前 | 載入 DESIGN.md 並陳述關鍵規範、硬編碼禁令、產出後自檢與斷點規則的唯一來源；附 anti-ai.md、motion.md、fonts-cjk.md |
 | **package-manager** | 跑任何 npm/pnpm/bun/uv/pip 指令、動 lock 檔前 | 照 `.claude/package-manager.json` 用對應指令，lock 檔衝突停下來問 |
+| **doc-writing** | 寫需求書、規格書、會議紀錄、設計書，或新增 `docs/` 檔案前 | 決定寫哪一份、內容放哪、怎麼寫不含糊；四份範本；md 轉 Word 腳本 |
 | **wbs** | 寫或改 WBS 前 | WBS 版面、欄位、狀態轉換、現況重算、歸檔規則的唯一來源 |
 
 ### 維護用（`--skills writing-extensions` 選裝）
@@ -430,7 +445,7 @@ bcd --clean         # 移除 worktree、刪已合併分支
 
 ---
 
-## Commands 詳解（31 個）
+## Commands 詳解（32 個）
 
 ### 核心五個（presets 內含）
 
@@ -440,8 +455,9 @@ bcd --clean         # 移除 worktree、刪已合併分支
 | `/tdd` | 讀取 active 計畫接續 TDD；無計畫且任務不小（≥2 檔或 ≥1h）會建議先 `/plan` |
 | `/verify` | 全面驗證。參數：`quick`（建置+型別）/ `full`（預設）/ `pre-commit` / `pre-pr` |
 | `/review-code` | 一般任務的審查（opus）：內建 code-review＋規格收斂、文件債、命名、測試品質；跟 `/ponytail-review` 互補 |
+| `/doc` | 寫會議紀錄、需求確認書、規格書、設計書並產 Word，見「專案文件」 |
 | `/lint-rule` | 把「不准這樣寫」變成會自動擋下來的專案規則，見「專案自己的 lint」 |
-| `/review-deep` | 關鍵任務的深度審查（fable、強度升一級，多查「出問題怎麼退回」）；`/go` 判定為關鍵時自動改跑 |
+| `/review-deep` | 關鍵任務的深度審查（強度升一級，多查「出問題怎麼退回」）；`/go` 判定為關鍵時自動改跑 |
 | `/next` | 讀專案狀態，只告訴你下一步該打什麼（不動檔案） |
 | `/sync` | 跟遠端同步：開工前拉、收工後推，處理落後、分岔、衝突；`/sync push`、`/sync status` |
 | `/save-session` | session 存檔（見上） |
@@ -565,6 +581,7 @@ Select common rules (Enter for all, n for none, numbers to pick): 2 9
 
 | 版本 | 日期 | 內容 |
 |:--|:--|:--|
+| **v26.12.3** | 2026-12-22 | **模型**：全面不用 Fable，思考與審查用 opus、收尾用 sonnet；拿掉 `max` 設定；舊專案自動改。**文件**：新增 `/doc` 與 doc-writing skill（四份範本、寫作規則、md 轉 Word）；/spec 場景加編號，並先讀 `docs/` 的規格書 |
 | **v26.12.2** | 2026-12-22 | **指令盤點**：WBS 指令、/spec、/verify 併入兩個 preset，`--update` 會自動補缺的（不想要的寫進 `.claude/blackcat.conf` 的 `SKIP="..."`）；移除 /merge、/hub-delegate、/suggest-mode、/build-fix 與舊的 `--taskmaster`（它的 hook 會推薦不存在的 /task-review），舊專案自動移到 backups；check-counts 會檢查指令裡提到的每個指令都存在而且裝得到。**專案 lint**：新增 /lint-rule 與 project-lint hook。**參考 pstack**：/review-deep 的 finding 要用跑的證明並找出安全所依賴的事實、bug-investigator 修兩次沒好先驗證共同假設；四個只給人打的指令不再佔 context |
 | **v26.12.1** | 2026-12-22 | **Agent**：preset 開始附三個（code-finder、check-runner、bug-investigator），並接進 /plan、/verify、/review-code、/go、/task-auto；修掉 /plan、/tdd、/e2e、/hub-delegate、/suggest-mode 指向沒安裝或不存在的 agent；`--doctor` 列出 agent 用的模型；check-counts 會檢查指令派的 agent 存不存在；WORKFLOW.md 加 agent 用法 |
 | **v26.11.4** | 2026-11-16 | 專案體檢後的一批修正。**花費**：/review-code 預設改 opus＋medium，新增 /review-deep（fable）只給關鍵任務，/go 判三級；`blackcat --models save\|balanced\|max` 一鍵設定；`blackcat --doctor` 體檢。**同步**：新增 /sync，/go 開工前拉、/commit 收尾問推送（`PUSH=ask\|auto\|never`）。**連續開發**：`bcd --loop` 一個任務一個全新 session，/task-auto。**記憶**：rules 不再 @import（原本載入兩次、沒挑的也載入），自動移轉；看板 hook 上限 40 行、session 存檔 60 行留 10 份、worklog 與教訓加上限。**使用**：新增 /next；WORKFLOW.md 重寫成一頁版指南 |

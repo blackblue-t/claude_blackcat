@@ -1,6 +1,6 @@
 ---
 description: 專案管理第一站：收斂需求後拆出 WBS（里程碑、任務、依賴、預估），寫進 .claude/taskmaster-data/wbs.md。之後用 /task-next 一個一個做。
-model: fable
+model: opus
 ---
 <!-- 模型路由：拆解與估時是推理工作，跟 /plan 同級。要降級改 model: 即可。 -->
 
@@ -15,7 +15,7 @@ WBS 的格式與更新規則以 `wbs` skill 為唯一來源，**寫檔前先讀�
 
 依序找，找到就以它為準，不重問裡面已經有的：
 
-1. 使用者指定的文件（需求書、規格）
+1. 使用者指定的文件（需求書、規格），或 `docs/` 裡的規格書、需求確認書（任務名稱後附需求編號）
 2. `.claude/plans/*-requirements.md`（`/grill` 的產出）、`.claude/plans/*-spec.md`（`/spec` 的產出）
 3. `README.md`、`CLAUDE.md` 的專案描述
 

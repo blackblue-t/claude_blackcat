@@ -51,7 +51,7 @@ model: sonnet
 | 小改 | 一兩個檔、不動邏輯 | `/go <需求>`，會自動走快車道 |
 | 一個功能 | 一次做得完（半天到一兩天） | `/go <需求>`：計畫你確認一次，之後自動做完 |
 | 幾個相關功能 | 一週內、可以列出 3～10 件事 | `/grill`（問清楚）→ `/task-init`（選 mvp，拆成一張小 WBS）→ `/task-next` 一件一件做 |
-| 整個專案 | 超過一週、多個里程碑、要交付文件 | `/grill` → `/spec` → `/task-init`（選 full）→ `/task-next`；每個里程碑做完 `/task-status` 歸檔 |
+| 整個專案 | 超過一週、多個里程碑 | `/grill` → `/spec`（要交文件給客戶的改用 `/doc 需求` → `/doc 規格`）→ `/task-init`（選 full）→ `/task-next`；每個里程碑做完 `/task-status` 歸檔 |
 
 ## 輸出範例
 

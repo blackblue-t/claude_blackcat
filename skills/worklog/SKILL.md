@@ -6,7 +6,7 @@ description: MUST BE USED whenever writing or modifying code files in this proje
 # Worklog：執行紀錄
 
 執行模型（通常是 Opus）在實作過程中維護 `.claude/worklog.md`，讓後續的
-`/review-code`（Fable）**只需讀這份紀錄和列出檔案的 diff**，不必掃整個
+`/review-code`**只需讀這份紀錄和列出檔案的 diff**，不必掃整個
 專案；`/commit`（Sonnet）也依這份紀錄提交。這是三段模型分工的接力棒。
 
 ## 規則

@@ -74,7 +74,7 @@ BUILTIN=" clear compact memory model code-review output-style resume agents usag
 SKILLREF=" $(ls skills | tr '\n' ' ') "
 REFS="$(grep -noE '(^|[^A-Za-z0-9_./~:*>}"<-])/[a-z][a-z0-9]*(-[a-z0-9]+)*($|[^A-Za-z0-9_/.*-])' \
     commands/*.md WORKFLOW.md $(ls agents/{code-finder,check-runner,bug-investigator,ui-builder}.md) \
-    skills/{worklog,session-etiquette,wbs,package-manager,ponytail,ponytail-review,writing-extensions,ui-style-compliance}/*.md 2>/dev/null \
+    skills/{worklog,session-etiquette,wbs,package-manager,doc-writing,ponytail,ponytail-review,writing-extensions,ui-style-compliance}/*.md 2>/dev/null \
     | sed -E 's/^([^:]+):([0-9]+):.*\/([a-z0-9-]+).*$/\1 \2 \3/' | sort -u)"
 while read -r f no n; do
     [ -n "$n" ] || continue
@@ -108,7 +108,7 @@ if [ -d ui-library ]; then
 fi
 
 echo "[ignored] files README or skills point to must be tracked"
-for f in scripts/check-counts.sh ui-library/_tools/extract-style.js ui-library/_tools/probe-cli.js; do
+for f in scripts/check-counts.sh skills/doc-writing/scripts/md2docx.py ui-library/_tools/extract-style.js ui-library/_tools/probe-cli.js; do
     git check-ignore -q "$f" 2>/dev/null && bad "$f is gitignored -- it would be lost on a fresh clone"
 done
 

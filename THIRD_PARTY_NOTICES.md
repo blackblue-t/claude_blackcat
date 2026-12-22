@@ -6,7 +6,7 @@
 
 來源：https://github.com/bheadwei/claude-GUNDAM-zh-tw
 
-移植並改寫的部分：`skills/ui-style-compliance/`、`ui-library/`（目錄與整理）、`agents/ui-builder.md` 的截圖驗收與狀態碼、`skills/wbs/`、`skills/package-manager/`、`commands/task-*.md`、`commands/pm-choose.md`、`commands/time-log.md`、`output-styles/terse.md`、`output-styles/plain-language.md`、`skills/writing-extensions/`、`project-hooks/pitfall-gate.sh` 的設計概念。
+移植並改寫的部分：`skills/ui-style-compliance/`、`ui-library/`（目錄與整理）、`agents/ui-builder.md` 的截圖驗收與狀態碼、`skills/wbs/`、`skills/package-manager/`、`commands/task-*.md`、`commands/pm-choose.md`、`commands/time-log.md`、`output-styles/terse.md`、`output-styles/plain-language.md`、`skills/writing-extensions/`、`skills/doc-writing/`（文件分工、範本集中、編號情境的作法）、`project-hooks/pitfall-gate.sh` 的設計概念。
 
 ```
 MIT License

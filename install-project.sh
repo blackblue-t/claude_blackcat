@@ -60,14 +60,14 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # preset bundles
 # worklog + commit are in both presets: they carry the model-routing relay
-# (plan on Fable -> execute on the session model writing .claude/worklog.md
-# -> review-code on Fable reads only that scope -> commit on sonnet).
+# (plan on opus -> execute on the session model writing .claude/worklog.md
+# -> review-code on opus reads only that scope -> commit on sonnet).
 # WBS commands are part of both presets: /go, /plan and /next recommend them,
 # and recommending a command the project does not have is worse than its cost.
-LEAN_SKILLS="ponytail ponytail-review worklog session-etiquette wbs package-manager"
-LEAN_COMMANDS="go next sync grill grill-ui grill-doc spec plan clean-plan task-init task-add task-next task-auto task-status time-log pm-choose dispatch verify review-code review-deep lint-rule commit learn save-session session"
-STRICT_SKILLS="tdd-workflow verification-loop worklog session-etiquette wbs package-manager"
-STRICT_COMMANDS="go next sync grill grill-ui grill-doc spec plan clean-plan task-init task-add task-next task-auto task-status time-log pm-choose dispatch verify review-code review-deep lint-rule commit learn save-session session tdd"
+LEAN_SKILLS="ponytail ponytail-review worklog session-etiquette wbs package-manager doc-writing"
+LEAN_COMMANDS="go next sync grill grill-ui grill-doc spec doc plan clean-plan task-init task-add task-next task-auto task-status time-log pm-choose dispatch verify review-code review-deep lint-rule commit learn save-session session"
+STRICT_SKILLS="tdd-workflow verification-loop worklog session-etiquette wbs package-manager doc-writing"
+STRICT_COMMANDS="go next sync grill grill-ui grill-doc spec doc plan clean-plan task-init task-add task-next task-auto task-status time-log pm-choose dispatch verify review-code review-deep lint-rule commit learn save-session session tdd"
 
 # Items renamed in this repo: "<old> <new>" pairs. When the new one installs,
 # the stale old copy is moved to backups so projects do not keep both.
@@ -149,10 +149,10 @@ MAINTENANCE
                    file that changed. Overwrites local edits, so commit
                    the project's .claude/ first.
   --models         Choose again which model each step uses, one by one.
-  --models save|balanced|max
-                   Set all of them at once. balanced (default): planning
-                   on fable, the per-task review on opus, deep review on
-                   fable. save: one step cheaper everywhere. max: all fable.
+  --models save|balanced
+                   Set all of them at once. balanced (default): thinking
+                   and reviews on opus, clean-up steps on sonnet. save: the
+                   main loop and the everyday review go to sonnet too.
   --doctor         Read-only report: what is loaded into every session and
                    how big, files that keep growing, hooks, which model
                    each command uses, git state. Start here when tokens
@@ -228,7 +228,7 @@ while [ $# -gt 0 ]; do
         --no-rules) NO_RULES=true ;;
         --update) UPDATE_ONLY=true ;;
         --models) FORCE_MODELS=true
-            case "${2:-}" in save|balanced|max) MODEL_PROFILE="$2"; shift ;; esac ;;
+            case "${2:-}" in save|balanced) MODEL_PROFILE="$2"; shift ;; esac ;;
         --doctor) DOCTOR=true ;;
         --graphify) GRAPHIFY=true ;;
         --graphify-remove) GRAPHIFY_REMOVE=true ;;
@@ -424,21 +424,20 @@ set_main_model() { # $1=model
 }
 
 # ---------------------------------------------------------- model profile ----
-# blackcat --models save|balanced|max : set every thinking route at once.
+# blackcat --models save|balanced : set every thinking route at once.
 #   one-off thinking = grill grill-doc spec task-init plan (run once per
 #                      feature or project)
 #   review-code      = runs after EVERY task, so it is the biggest repeat cost
 #   review-deep      = critical tasks only
-apply_model_profile() { # $1=save|balanced|max
+apply_model_profile() { # $1=save|balanced
     local think review deep main=""
     case "$1" in
-        max)      think=fable; review=fable;  deep=fable ;;
-        balanced) think=fable; review=opus;   deep=fable ;;
+        balanced) think=opus;  review=opus;   deep=opus ;;
         save)     think=opus;  review=sonnet; deep=opus; main=sonnet ;;
     esac
     echo "[models] profile: $1"
     local n
-    for n in grill grill-doc spec task-init plan; do
+    for n in grill grill-doc spec doc task-init plan; do
         [ -f "$DEST/commands/$n.md" ] && set_cmd_model "$n" "$think"
     done
     [ -f "$DEST/commands/review-code.md" ] && set_cmd_model review-code "$review"
@@ -451,7 +450,7 @@ apply_model_profile() { # $1=save|balanced|max
     else
         echo "  [keep] main loop model (change it with: blackcat --models)"
     fi
-    echo "  Price per million tokens, input/output (2026-11): fable 8/40, opus 4/20, sonnet 2/10 USD"
+    echo "  Price per million tokens, input/output (2026-11): opus 4/20, sonnet 2/10 USD"
 }
 
 if [ -n "$MODEL_PROFILE" ]; then
@@ -586,12 +585,7 @@ run_doctor() {
         [ -f "$f" ] || continue
         printf "  agent %-20s %s\n" "$(basename "$f" .md)" "$(awk '/^---$/{n++; next} n==1 && /^model:/{print $2; exit}' "$f")"
     done
-    grep -l '^model: claude-fable-5[[:space:]]*$' "$DEST"/commands/*.md >/dev/null 2>&1 \
-        && echo "  => some commands pin claude-fable-5 (old, dearer): run blackcat --update"
-    [ "$(cmd_model review-code)" = "fable" ] \
-        && echo "  => /review-code runs after EVERY task and is on fable. Default is now opus;" \
-        && echo "     /review-deep (fable) covers critical tasks. One step: blackcat --models balanced"
-    echo "  Profiles: blackcat --models save | balanced | max     Pick one by one: blackcat --models"
+    echo "  Profiles: blackcat --models save | balanced     Pick one by one: blackcat --models"
 
     echo ""
     echo "[5] Git"
@@ -782,30 +776,17 @@ if [ "$UPDATE_ONLY" != true ]; then
 fi
 
 # --------------------------------------------------------------- models ----
-# First-install model picker: probe whether the fable alias is usable, then
-# ask which model each stage should run on. Choices are written into THIS
-# project's command copies (and optionally .claude/settings.json), so every
-# project can route differently. Re-runs skip it (files already existed);
-# re-open it any time with --models. Non-interactive runs keep the repo
-# defaults (plan/review: fable, commit: sonnet). Aliases, not pinned ids:
-# a pinned id goes stale (claude-fable-5 costs more than its successor).
-
-probe_fable() {
-    command -v claude >/dev/null 2>&1 || return 2
-    if command -v timeout >/dev/null 2>&1; then
-        timeout 45 claude --model fable -p "ok" >/dev/null 2>&1
-    else
-        claude --model fable -p "ok" >/dev/null 2>&1
-    fi
-}
-
+# First-install model picker: ask which model each stage should run on.
+# Choices are written into THIS project's command copies (and optionally
+# .claude/settings.json), so every project can route differently. Re-runs
+# skip it; re-open it any time with --models. Defaults: thinking and
+# reviews on opus, mechanical steps on sonnet. Aliases, not pinned ids.
 model_from_choice() { # $1=answer $2=default
     case "$1" in
         "") echo "$2" ;;
-        1)  echo "fable" ;;
-        2)  echo "opus" ;;
-        3)  echo "sonnet" ;;
-        4)  echo "haiku" ;;
+        1)  echo "opus" ;;
+        2)  echo "sonnet" ;;
+        3)  echo "haiku" ;;
         *)  echo "$1" ;;
     esac
 }
@@ -824,30 +805,6 @@ if [ "$UPDATE_ONLY" != true ] && [ -t 0 ] && { [ "$MODEL_PICK" = true ] || [ "$F
         [ -n "$(cmd_model "$n")" ] && MC_NAMES="$MC_NAMES $n"
     done
 
-    # Probe Fable only if something is actually routed to it.
-    NEEDS_FABLE=false
-    for n in $MC_NAMES; do
-        case "$(cmd_model "$n")" in *fable*) NEEDS_FABLE=true ;; esac
-    done
-    if [ "$NEEDS_FABLE" = true ]; then
-        printf "  Probing fable (one tiny API call via claude CLI)... "
-        if probe_fable; then
-            echo "available"
-        elif [ $? -eq 2 ]; then
-            echo "unknown (claude CLI not found)"
-        else
-            echo "NOT available"
-            printf "  Downgrade every fable route to opus? [Y/n] "
-            read -r a || a=""
-            case "$a" in
-                n|N|no|NO) ;;
-                *) for n in $MC_NAMES; do
-                       case "$(cmd_model "$n")" in *fable*) set_cmd_model "$n" opus ;; esac
-                   done ;;
-            esac
-        fi
-    fi
-
     echo ""
     echo "  Current routing:"
     i=1; MC_OPTS=""
@@ -864,7 +821,7 @@ if [ "$UPDATE_ONLY" != true ] && [ -t 0 ] && { [ "$MODEL_PICK" = true ] || [ "$F
     printf "  Change which? (numbers separated by spaces, Enter = keep all): "
     read -r sel || sel=""
     if [ -n "$sel" ]; then
-        echo "  Choices: 1=fable  2=opus  3=sonnet  4=haiku"
+        echo "  Choices: 1=opus  2=sonnet  3=haiku"
         echo "  (Enter keeps current; or type a full model id)"
         for num in $sel; do
             if [ "$num" = "$MAIN_IDX" ]; then
@@ -1233,18 +1190,24 @@ if [ "$UPDATE_ONLY" != true ] && [ "$PM" = true ]; then
     install_pm
 fi
 
-# Commands installed before v26.11.3 pinned "model: claude-fable-5". That id
-# is the first Fable release: it is dearer than the current one and never
-# moves forward. Rewrite exactly that value to the alias (any other model a
-# project chose is left alone). The update check ignores model lines, so
-# without this the stale id would survive every --update.
-for f in "$DEST"/commands/*.md; do
+# Fable is no longer used anywhere: move every leftover route to opus
+# (frontmatter only). The update check ignores model lines, so this has to
+# be explicit.
+for f in "$DEST"/commands/*.md "$DEST"/agents/*.md; do
     [ -f "$f" ] || continue
-    if grep -q '^model: claude-fable-5[[:space:]]*$' "$f"; then
-        sed -i 's/^model: claude-fable-5[[:space:]]*$/model: fable/' "$f"
-        echo "[model] $(basename "$f" .md): claude-fable-5 -> fable (alias follows the latest Fable)"
+    if awk '/^---/{n++; next} n==1' "$f" | grep -qE '^model:[[:space:]]*(claude-)?fable'; then
+        sed -i -E '1,/^model:/s/^model:[[:space:]]*(claude-)?fable.*$/model: opus/' "$f"
+        echo "[model] $(basename "$f" .md): fable -> opus"
     fi
 done
+if grep -qE '"model"[[:space:]]*:[[:space:]]*"(claude-)?fable' "$DEST/settings.json" 2>/dev/null; then
+    sed -i -E 's/("model"[[:space:]]*:[[:space:]]*")(claude-)?fable[^"]*"/\1opus"/' "$DEST/settings.json"
+    echo "[model] main loop: fable -> opus"
+fi
+if grep -qE '^DISPATCH_MODEL=.*fable' "$DEST/dispatch.conf" 2>/dev/null; then
+    sed -i -E 's/^DISPATCH_MODEL=.*fable.*/DISPATCH_MODEL=opus/' "$DEST/dispatch.conf"
+    echo "[model] dispatcher: fable -> opus"
+fi
 
 # Companion commands: newer versions of installed commands call these, and
 # --update alone only refreshes files that already exist. Add the missing
@@ -1263,7 +1226,7 @@ if [ -f "$DEST/commands/go.md" ] || [ -f "$DEST/commands/task-next.md" ]; then
     for c in $LEAN_COMMANDS; do
         case "$SKIP_ITEMS" in *" $c "*) ;; *) ensure_cmd "$c" "the workflow" ;; esac
     done
-    for k in wbs package-manager; do
+    for k in wbs package-manager doc-writing; do
         case "$SKIP_ITEMS" in *" $k "*) continue ;; esac
         [ -d "$DEST/skills/$k" ] || install_skill "$k"
     done
@@ -1327,13 +1290,6 @@ if [ -f "$DEST/commands/go.md" ]; then
     for a in $PRESET_AGENTS; do ensure_agent "$a" "/go /plan /verify"; done
 fi
 [ -f "$DEST/commands/e2e.md" ] && ensure_agent e2e-runner /e2e
-case " $NEW_CMDS " in *" review-deep "*)
-    if grep -q '^model: fable[[:space:]]*$' "$DEST/commands/review-code.md" 2>/dev/null; then
-        echo "[cost] /review-code runs after every task and is still on fable in this project."
-        echo "       /review-deep (fable) now covers critical tasks; to put the everyday review"
-        echo "       on opus run: blackcat --models balanced"
-    fi ;;
-esac
 
 # Hallmark was fetched by --ui up to v26.10.2. Its rules clash with the
 # chosen brand style and duplicate anti-ai.md, so it is retired: move the
