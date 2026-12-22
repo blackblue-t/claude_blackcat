@@ -76,7 +76,7 @@ Users are responsible for:
 
 來源：https://github.com/cursor/plugins/tree/main/pstack
 
-參考其作法並改寫的部分：`commands/lint-rule.md`（correct）、`commands/debug.md` 與 `agents/bug-investigator.md`（bug-fix、runtime-forensics、perf-issue、tdd）、`commands/review-deep.md` 的證明要求（interrogate、blast-radius）、`agents/bug-investigator.md` 的共同假設檢查（attack-the-premise）。
+參考其作法並改寫的部分：`commands/lint-rule.md`（correct）、`commands/go.md` 的單一入口分流（poteto-mode）、`commands/debug.md` 與 `agents/bug-investigator.md`（bug-fix、runtime-forensics、perf-issue、tdd）、`commands/review-deep.md` 的證明要求（interrogate、blast-radius）、`agents/bug-investigator.md` 的共同假設檢查（attack-the-premise）。
 
 ```
 MIT License

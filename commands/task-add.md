@@ -20,4 +20,6 @@ model: sonnet
    （查 `wbs-archive.md`）。
 5. 給使用者看新增的列，確認後照該節的表頭寫入，再跑 `bash .claude/skills/wbs/scripts/wbs.sh --write`。
 
+做別的任務做到一半時加的：只加列，不動 `.current-task` 與進行中的那一列，加完回去繼續原本的工作。
+
 一次加很多項（例如從審查報告整理）時列成一張表一起確認，不要逐列問。

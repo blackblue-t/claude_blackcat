@@ -135,7 +135,9 @@ blackcat --skills django-tdd --agents python-reviewer   :: 手動指定
 
 ### 一條龍：`/go`（日常建議入口）
 
-不想站站手打指令，就用 `/go <你的需求>`——它把整條流程串起來，**唯一必停的人工關卡是計畫確認**（業界共識的關卡位置：計畫錯全錯，其他站都可自動）：
+平常只要記 `/go`：不加字就接著做或從 WBS 拿下一個任務；加上需求，它自己判斷是修 bug、小改、一個功能、一批功能，還是只要記進 WBS（`/go 加到 WBS：匯出 PDF`），判斷完先講一句再動手。各種打法見 [WORKFLOW.md](WORKFLOW.md) 第 1 節。單一入口的作法參考 pstack，後面的 WBS 與 agent 分工參考 GUNDAM。
+
+一個功能會走完整條流程，**唯一必停的人工關卡是計畫確認**（業界共識的關卡位置：計畫錯全錯，其他站都可自動）：
 
 ```
 /go 幫我加上匯出 CSV 功能
@@ -345,7 +347,7 @@ bcd --clean         # 移除 worktree、刪已合併分支
 - WBS 存在 `.claude/taskmaster-data/wbs.md`（進 git），格式與更新規則集中在 `wbs` skill。
 - **數字由腳本算**：`bash .claude/skills/wbs/scripts/wbs.sh` 印進度、可以開始的任務、可能可並行的任務，並找出編號重複、依賴不存在或互相等待、連結失效、格子太長、整排錯位。加 `--write` 寫回現況區。各指令會自己跑，你也可以手動跑，不花 token。
 - **模組欄**：填會動到的資料夾，`/task-next --parallel` 靠它挑出可以同時做的任務。舊的 WBS 沒有這欄也能用。
-- **跟現有流程接起來**：`/plan` 的計畫檔與任務檔帶 `wbs: <編號>`；`/commit` 提交後自動把那一列改「完成」；`/go` 有 WBS 時會先對應到某一列，對不到就問要不要先加。
+- **跟現有流程接起來**：`/plan` 的計畫檔與任務檔帶 `wbs: <編號>`；`/commit` 提交後自動把那一列改「完成」；`/go` 有 WBS 時會先對應到某一列，對不到就把要新增的那一列跟計畫一起給你確認。
 - **時間紀錄不用打卡**：全域狀態列在專案有 `.claude/taskmaster-data/` 時，每次更新寫一份 `sessions/<session>-<段>.json`；同一個 session 中途換任務會開新的一段，時間不會算錯任務。記的是牆上時間（含你在看的時間）。這個資料夾預設不進 git。
 - **套件管理器**：選定後寫 `.claude/package-manager.json`，`package-manager` skill 規定之後所有安裝、執行、測試都照它；多個 lock 檔並存、設定與 lock 檔不符時停下來問，不自己刪。UI 包也會裝這兩樣（截圖驗收要啟動 dev server）。
 
@@ -604,6 +606,7 @@ Select common rules (Enter for all, n for none, numbers to pick): 2 9
 
 | 版本 | 日期 | 內容 |
 |:--|:--|:--|
+| **v26.12.5** | 2026-12-22 | **入口只剩 `/go`**：不加字接著做或拿下一個 WBS 任務；加需求自己分成修 bug、小改、一個功能、一批功能、只記進 WBS。新功能會連同 WBS 那一列一起給你確認，不再漏記。WORKFLOW.md 開頭改成一個入口 |
 | **v26.12.4** | 2026-12-22 | **Agent**：移植 claude-GUNDAM-zh-tw 的角色 agent 並改成中文與本 repo 的路徑；七個隨 preset 安裝並接進指令，八個用 `blackcat --team` 加裝；舊的英文版 code-reviewer、doc-updater、e2e-runner、security-reviewer、tdd-guide 由新的取代，舊專案自動換掉（舊檔在 backups）。**修 bug**：新增 `/debug`，bug-investigator 加上對半切、可推翻的假設、證實機制（參考 pstack 與 GUNDAM）。**WBS**：進度與下一個任務改由 `wbs.sh` 計算並檢查格式；新增「模組」欄、任務名稱寫法。**前端**：同步反 AI 感新規則（字重最多 600、動手前先確認方向）、新增效果庫 `effects.md` 與 `unslop` skill |
 | **v26.12.3** | 2026-12-22 | **模型**：全面不用 Fable，思考與審查用 opus、收尾用 sonnet；拿掉 `max` 設定；舊專案自動改。**文件**：新增 `/doc` 與 doc-writing skill（四份範本、寫作規則、md 轉 Word）；/spec 場景加編號，並先讀 `docs/` 的規格書 |
 | **v26.12.2** | 2026-12-22 | **指令盤點**：WBS 指令、/spec、/verify 併入兩個 preset，`--update` 會自動補缺的（不想要的寫進 `.claude/blackcat.conf` 的 `SKIP="..."`）；移除 /merge、/hub-delegate、/suggest-mode、/build-fix 與舊的 `--taskmaster`（它的 hook 會推薦不存在的 /task-review），舊專案自動移到 backups；check-counts 會檢查指令裡提到的每個指令都存在而且裝得到。**專案 lint**：新增 /lint-rule 與 project-lint hook。**參考 pstack**：/review-deep 的 finding 要用跑的證明並找出安全所依賴的事實、bug-investigator 修兩次沒好先驗證共同假設；四個只給人打的指令不再佔 context |
