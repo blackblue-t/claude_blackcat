@@ -44,10 +44,17 @@ Read `.claude/ui/IA.md`，取得該頁的目的、主要 CTA、區塊組成、�
 什麼時候讀哪一份，以 `ui-style-compliance` 的 1.3 節為準：
 
 - `.claude/skills/ui-style-compliance/anti-ai.md`：一律讀
+- `.claude/skills/ui-style-compliance/effects.md`：要產出一整頁或一個區塊時（修單一元件不用）；一頁最多挑 1～3 個主角效果
 - `.claude/skills/ui-style-compliance/motion.md`：`style.json` 的 `motion` 是 L2／L3 時
 - `.claude/skills/ui-style-compliance/fonts-cjk.md`：專案語言含繁中時
 
 讀完才寫 1.4 的「風格載入確認」，裡面的「已讀附屬檔」那行照實填。
+
+### 5. 確認有方向
+
+派工內容或 IA 要有使用者**確認過的方向**（產品、個性、世界、亮點、記號，格式見 `anti-ai.md`「動手前」）。
+沒有，而且這次是做整頁或整個區塊 → 寫一份方向草稿，回 `NEEDS_CONTEXT`，不要自己定案開寫。
+只修單一元件、或派工寫明使用者說直接做，就不用。
 
 ## 產出原則
 

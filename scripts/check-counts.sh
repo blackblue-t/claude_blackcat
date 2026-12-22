@@ -57,6 +57,13 @@ done
 for n in $(grep -m1 '^PRESET_AGENTS=' install-project.sh | sed 's/^[^"]*"//; s/".*//'); do
     [ -f "agents/$n.md" ] || bad "PRESET_AGENTS: agents/$n.md missing"
 done
+for n in $(grep -m1 '^TEAM_AGENTS=' install-project.sh | sed 's/^[^"]*"//; s/".*//'); do
+    [ -f "agents/$n.md" ] || bad "TEAM_AGENTS: agents/$n.md missing"
+done
+while IFS='|' read -r old _ now; do
+    [ -f "agents/$old.md" ] && bad "retired-agents.txt: agents/$old.md still exists"
+    [ -f "agents/$now.md" ] || bad "retired-agents.txt: replacement agents/$now.md missing"
+done < templates/retired-agents.txt
 
 echo "[dispatch] agents named in commands exist"
 # matches: **name** agent / `name` agent
@@ -73,7 +80,7 @@ UI=" $(grep -m1 '^UI_COMMANDS=' install-project.sh | sed 's/^[^"]*"//; s/".*//')
 BUILTIN=" clear compact memory model code-review output-style resume agents usage goal loop "
 SKILLREF=" $(ls skills | tr '\n' ' ') "
 REFS="$(grep -noE '(^|[^A-Za-z0-9_./~:*>}"<-])/[a-z][a-z0-9]*(-[a-z0-9]+)*($|[^A-Za-z0-9_/.*-])' \
-    commands/*.md WORKFLOW.md $(ls agents/{code-finder,check-runner,bug-investigator,ui-builder}.md) \
+    commands/*.md WORKFLOW.md $(for a in $(grep -hE '^(PRESET|TEAM|UI)_AGENTS=' install-project.sh | sed 's/^[^"]*"//; s/".*//'); do echo "agents/$a.md"; done) \
     skills/{worklog,session-etiquette,wbs,package-manager,doc-writing,ponytail,ponytail-review,writing-extensions,ui-style-compliance}/*.md 2>/dev/null \
     | sed -E 's/^([^:]+):([0-9]+):.*\/([a-z0-9-]+).*$/\1 \2 \3/' | sort -u)"
 while read -r f no n; do
@@ -108,7 +115,7 @@ if [ -d ui-library ]; then
 fi
 
 echo "[ignored] files README or skills point to must be tracked"
-for f in scripts/check-counts.sh skills/doc-writing/scripts/md2docx.py ui-library/_tools/extract-style.js ui-library/_tools/probe-cli.js; do
+for f in scripts/check-counts.sh skills/wbs/scripts/wbs.sh skills/unslop/scripts/snapshot.mjs ui-library/_unslop-refs/meadow-3d.webp skills/doc-writing/scripts/md2docx.py ui-library/_tools/extract-style.js ui-library/_tools/probe-cli.js; do
     git check-ignore -q "$f" 2>/dev/null && bad "$f is gitignored -- it would be lost on a fresh clone"
 done
 

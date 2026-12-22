@@ -125,7 +125,7 @@ Edge 跟隨 Chrome。這張表會過期——每次 skill-curator 更新設計�
 
 ## 6. 函式庫速查
 
-用途和選擇理由在這裡；**安裝方式、API、版本一律用 context7 查**。
+用途和選擇理由在這裡；**安裝方式、API、版本一律用 context7 查**。具體效果的配方、去哪挑動畫元素（含授權）見 `effects.md`。
 
 | 用途 | 首選 | 備註（2026-10-16 查各 repo） |
 |---|---|---|
@@ -155,6 +155,6 @@ Edge 跟隨 Chrome。這張表會過期——每次 skill-curator 更新設計�
 
 ## 出處
 
-- 分級、函式庫速查、常見坑的原始素材：gmap-landing-page skill（本機 `D:\wei\sunny_課程\landingpage_design_demo\.claude\skills\gmap-landing-page\SKILL.md`，2026-10-15 分析，見 `.claude/context/decisions/skill-curator-2026-10-15-1530-frontend-gmap-analysis.md`）。本檔已改寫並逐項查證，修正了兩處：ShaderGradient 不只 React、Motion 不只 React
+- 分級、函式庫速查、常見坑的原始素材：claude-GUNDAM-zh-tw 的 gmap-landing-page skill。本檔已改寫並逐項查證，修正了兩處：ShaderGradient 不只 React、Motion 不只 React
 - 瀏覽器支援度：MDN（網址見第 5 節）、`mdn/browser-compat-data`
 - 函式庫事實：各 repo 的 README（darkroomengineering/lenis、greensock/GSAP、motiondivision/motion、ruucm/shadergradient、tengbao/vanta），2026-10-16 以 `gh api` 讀取

@@ -25,6 +25,9 @@ staging、commit message、合併回主分支（並行路線）、歸檔——�
    最新一條 `## Review` 必須是 `verdict: pass` 且在它之後沒有新的變更
    條目。不符合就停下，提示先跑 `/review-code`（needs-fix 未修完也算
    不符合）。
+1.5 **文件對不對得上**：這次的變更有改到 API 路由、環境變數、安裝或啟動指令、設定檔名、目錄結構，
+   而且 `README.md` 或 `docs/` 沒有一起改 → 派 `documentation-specialist` agent 同步（把改到的檔案
+   清單給它），它改的檔案一起 stage。沒改到這些就跳過，不要每次都派。
 2. **Staging**：只 stage worklog 各條目 `files:` 列出的檔案（用
    `git add <file>...`，不用 `git add -A`）。`git status` 若顯示範圍外
    的變更，列出來提醒但不動它們。
@@ -51,7 +54,8 @@ staging、commit message、合併回主分支（並行路線）、歸檔——�
    這裡是 lean 專案的補位）。
 
    **WBS 同步**（有 `.claude/taskmaster-data/wbs.md` 時）：本次歸檔的計畫與任務檔裡有
-   `wbs:` 的，照 `wbs` skill 把那幾列改 `完成 MM-DD`、連結改指 archive 路徑、重算現況區；
+   `wbs:` 的，照 `wbs` skill 把那幾列改 `完成 MM-DD`、連結改指 archive 路徑，再跑
+   `bash .claude/skills/wbs/scripts/wbs.sh --write`；
    `.current-task` 是其中一個編號或 `parallel` 且那批都完成了就清空它。計畫還沒全部完成的
    不改狀態。
 
@@ -65,12 +69,12 @@ staging、commit message、合併回主分支（並行路線）、歸檔——�
    - `git switch <主分支>` → `git merge --no-ff <整合分支>`
      （--no-ff 保留「這批工作是一個整體」的歷史）。
    - 合併訊息引用計畫標題。衝突理論上不會有（整合分支從主分支出發），
-     真遇到就停下請使用者裁決。
+     真遇到就派 `conflict-resolver` agent，它解不了的才請使用者裁決。
    - 並行路線提醒跑 `/dispatch --clean` 收掉 worktree 與任務分支。
 
 7. **同步與推送**（有遠端時）：照 `sync.md` 做。
    - 先 `git fetch`：遠端有新提交就照 `sync.md` 步驟 2 拉下來（本地提交還沒推過用
-     rebase），衝突停下協助解。
+     rebase），衝突照 `sync.md`「衝突時」處理。
    - 再看 `.claude/blackcat.conf` 的 `PUSH`：`ask`（預設）問一句「要推上遠端嗎？」；
      `auto` 直接推；`never` 只提醒有幾個提交還沒推。
    - 不用 `--force`。

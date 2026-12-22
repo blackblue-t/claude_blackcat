@@ -14,9 +14,10 @@ stub。之後 `/ui-page` 深化單頁時照 IA 做,不用重問基本問題。
    選項照 `/ui-style` 步驟 2 的表，答案寫回 `style.json`）→ 網站目的與受眾 → 需要哪些頁面（給常見組合
    multi-select：行銷站 = Home/Pricing/About/Contact；SaaS = 上述 +
    Login/Dashboard/Settings…）→ 每頁的主要 CTA → 共用元素
-   （Header/Footer/Sidebar）→ 資料來源（靜態 / API / CMS）。
+   （Header/Footer/Sidebar）→ 資料來源（靜態 / API / CMS）→ 全站的方向（照
+   `ui-style-compliance/anti-ai.md`「動手前」寫好給使用者確認，之後每頁沿用）。
 3. **產出**：
-   - `.claude/ui/IA.md`：每頁一節——目的、受眾、CTA、區塊組成、
+   - `.claude/ui/IA.md`：開頭一節「方向」（已確認），之後每頁一節——目的、受眾、CTA、區塊組成、
      資料來源、狀態（stub / 已深化）
    - 各頁路由 stub 檔（依框架慣例,只有骨架與 TODO 註記,不填內容）
    - 共用元件 stub（Header/Footer）

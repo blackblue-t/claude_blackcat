@@ -7,7 +7,7 @@ model: opus
 # 深度審查（/review-deep）
 
 讀 `.claude/commands/review-code.md`，**照它的全部流程做**（機器檢查門檻、決定範圍、
-呼叫內建 code-review、補查項目、分級、結論寫回 worklog、限縮重審），只有四點不同：
+呼叫內建 code-review、補查項目、分級、結論寫回 worklog、限縮重審），只有五點不同：
 
 1. 內建 code-review 的 effort：第 1 輪 `high`，限縮重審 `medium`。
 2. 第 2.5 步多查一項 **回復方式**：這次變更出問題時怎麼退回？資料遷移有沒有反向步驟、
@@ -19,6 +19,10 @@ model: opus
 4. **找出這次變更「之所以安全」所依賴的那一兩個事實**（例如「這支只刪已過期的資料」），寫腳本或測試跑
    真的程式碼證明。證明不了就寫「未證實」，標 `[fix]` 要求補測試。特別看搜尋找不到的地方：API 回傳的
    JSON、資料庫欄位、設定檔、另一個語言讀同一份資料。
+
+5. **安全**：變更動到登入、權限、金流、密鑰、外部輸入或部署設定 → 第 1 輪派
+   `security-infrastructure-auditor` agent 掃這次的變更，它的 CRITICAL 與 HIGH 併入 findings。
+   限縮重審不再派。
 
 worklog 的審查條目標題寫 `## Review (round N, deep)`，其餘格式不變，`/commit` 照樣認得。
 

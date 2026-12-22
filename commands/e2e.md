@@ -4,7 +4,7 @@ description: 使用 Playwright 生成並執行端到端測試。建立測試旅�
 
 # E2E 指令
 
-此指令呼叫 **e2e-runner** agent 來生成、維護和執行 Playwright 端到端測試。
+此指令呼叫 **e2e-validation-specialist** agent 來生成、維護和執行 Playwright 端到端測試。
 
 ## 功能說明
 
@@ -24,11 +24,11 @@ description: 使用 Playwright 生成並執行端到端測試。建立測試旅�
 
 ## 運作方式
 
-e2e-runner agent 會：
+它會：
 
 1. **分析使用者流程**並識別測試場景
 2. **生成 Playwright 測試**使用 Page Object Model 模式
-3. **跨多瀏覽器執行測試**（Chrome、Firefox、Safari）
+3. **執行測試**（本機只跑 chromium，其他瀏覽器交給 CI）
 4. **擷取失敗**的截圖、影片和 trace
 5. **生成報告**含結果和成品
 6. **識別不穩定測試**並建議修復

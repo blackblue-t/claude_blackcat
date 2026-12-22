@@ -6,7 +6,7 @@
 
 來源：https://github.com/bheadwei/claude-GUNDAM-zh-tw
 
-移植並改寫的部分：`skills/ui-style-compliance/`、`ui-library/`（目錄與整理）、`agents/ui-builder.md` 的截圖驗收與狀態碼、`skills/wbs/`、`skills/package-manager/`、`commands/task-*.md`、`commands/pm-choose.md`、`commands/time-log.md`、`output-styles/terse.md`、`output-styles/plain-language.md`、`skills/writing-extensions/`、`skills/doc-writing/`（文件分工、範本集中、編號情境的作法）、`project-hooks/pitfall-gate.sh` 的設計概念。
+移植並改寫的部分：`skills/ui-style-compliance/`、`ui-library/`（目錄與整理）、`agents/ui-builder.md` 的截圖驗收與狀態碼、角色 agent（`agents/` 的 architect、build-error-resolver、code-quality-specialist、conflict-resolver、deployment-expert、documentation-specialist、e2e-validation-specialist、planner、refactor-cleaner、security-infrastructure-auditor、skill-curator、test-automation-engineer，以及 bug-investigator 的部分作法）、`skills/wbs/`、`skills/package-manager/`、`commands/task-*.md`、`commands/pm-choose.md`、`commands/time-log.md`、`output-styles/terse.md`、`output-styles/plain-language.md`、`skills/writing-extensions/`、`skills/doc-writing/`（文件分工、範本集中、編號情境的作法）、`project-hooks/pitfall-gate.sh` 的設計概念。
 
 ```
 MIT License
@@ -76,7 +76,7 @@ Users are responsible for:
 
 來源：https://github.com/cursor/plugins/tree/main/pstack
 
-參考其作法並改寫的部分：`commands/lint-rule.md`（correct）、`commands/review-deep.md` 的證明要求（interrogate、blast-radius）、`agents/bug-investigator.md` 的共同假設檢查（attack-the-premise）。
+參考其作法並改寫的部分：`commands/lint-rule.md`（correct）、`commands/debug.md` 與 `agents/bug-investigator.md`（bug-fix、runtime-forensics、perf-issue、tdd）、`commands/review-deep.md` 的證明要求（interrogate、blast-radius）、`agents/bug-investigator.md` 的共同假設檢查（attack-the-premise）。
 
 ```
 MIT License
@@ -101,3 +101,13 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## unslop
+
+來源：https://heydamir.design/unslop ，作者 Damir Sokolovsky（[@heydamir](https://x.com/heydamir)）
+
+授權：[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+
+收錄：`skills/unslop/`（文字與 `scripts/snapshot.mjs`）、`ui-library/_unslop-refs/`（範例圖）。`skills/ui-style-compliance/anti-ai.md` 的「動手前」與字重規則也取自它。
+
+有修改：claude-GUNDAM-zh-tw 調整了五處規則，本 repo 縮短描述、移動範例圖、拿掉分享影片的部分。修改處列在 `skills/unslop/SKILL.md`「在本 repo 中的調整」。複製或再改寫時請保留作者署名。

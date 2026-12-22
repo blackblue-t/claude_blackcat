@@ -54,8 +54,9 @@ model: sonnet
      `.claude/dispatch-logs/<slug>.log` 的關鍵錯誤摘出來（不要整份貼）。
    - 合併完成：提醒「開**新** session 跑 /review-code，然後 /commit」。
      不要在本 session 直接接著 review——跨 session 審查是流程的刻意設計。
-   - 合併衝突：dispatcher 會停下。幫使用者看衝突檔案並提出解法，
-     解完 commit 後再跑 `/dispatch --merge` 續行。
+   - 合併衝突：dispatcher 會停下。派 `conflict-resolver` agent 解（它會先讀兩個任務檔，知道各自要做
+     什麼）；它回 `DONE` 就看過它的決定、commit，再跑 `/dispatch --merge` 續行。回 `BLOCKED` 就
+     把取捨拿給使用者選。
 
 ## worktree 裡有什麼
 

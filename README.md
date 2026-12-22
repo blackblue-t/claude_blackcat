@@ -108,7 +108,7 @@ blackcat --skills django-tdd --agents python-reviewer   :: 手動指定
 | 對象 | 能不能指定 | 怎麼設 |
 |:--|:--|:--|
 | **Commands**（/plan、/review-code…） | ✅ | 檔案 frontmatter 的 `model:` |
-| **Agents**（ui-builder、code-reviewer…） | ✅ | 同上 |
+| **Agents**（ui-builder、code-finder…） | ✅ | 同上 |
 | **Skills**（tdd-workflow、worklog…） | ❌ **沒有這個欄位** | 跟著當下執行的模型跑 |
 | 主迴圈 | ✅ | 專案 `.claude/settings.json` → 沒有就用全域 |
 
@@ -316,6 +316,7 @@ bcd --clean         # 移除 worktree、刪已合併分支
 - **什麼時候檢查**：Claude 每次改完檔案立刻檢查剛改的那幾行，違規就要它改掉；`/verify`、`/review-code` 再檢查整次變更。只看新寫的行，舊程式不會卡住工作；要看全部跑 `bash .claude/hooks/project-lint.sh --all`。
 - 每條規則建立時都要先證明它真的抓得到。單行例外寫 `lint-ok: 規則代號 原因`，要你同意；`/review-code` 會檢查有沒有人偷改規則或加例外。
 - **先用更強的擋法**：能改結構或用型別擋的，優先於 lint；專案已有 ESLint、Ruff、Checkstyle 就用現成規則。
+- **規則放哪裡**：專案自己的規則放專案裡，跟程式碼一起進 git，不需要另外開 repo。每個新專案都想要的，加到 blackcat 的 `templates/lint/rules.conf`，之後安裝的專案就會帶到（已裝的專案不會被改）。等到好幾個人、好幾個專案共用同一套，而且要用 ESLint 或 ArchUnit 這類需要發佈套件的規則，才值得獨立一個 repo。
 - **擋不住的**：兩段商業規則互相矛盾（一邊滿千免運、一邊滿八百），文字比對看不懂意思，要靠測試。
 
 ### 同步與連續開發
@@ -342,6 +343,8 @@ bcd --clean         # 移除 worktree、刪已合併分支
 ```
 
 - WBS 存在 `.claude/taskmaster-data/wbs.md`（進 git），格式與更新規則集中在 `wbs` skill。
+- **數字由腳本算**：`bash .claude/skills/wbs/scripts/wbs.sh` 印進度、可以開始的任務、可能可並行的任務，並找出編號重複、依賴不存在或互相等待、連結失效、格子太長、整排錯位。加 `--write` 寫回現況區。各指令會自己跑，你也可以手動跑，不花 token。
+- **模組欄**：填會動到的資料夾，`/task-next --parallel` 靠它挑出可以同時做的任務。舊的 WBS 沒有這欄也能用。
 - **跟現有流程接起來**：`/plan` 的計畫檔與任務檔帶 `wbs: <編號>`；`/commit` 提交後自動把那一列改「完成」；`/go` 有 WBS 時會先對應到某一列，對不到就問要不要先加。
 - **時間紀錄不用打卡**：全域狀態列在專案有 `.claude/taskmaster-data/` 時，每次更新寫一份 `sessions/<session>-<段>.json`；同一個 session 中途換任務會開新的一段，時間不會算錯任務。記的是牆上時間（含你在看的時間）。這個資料夾預設不進 git。
 - **套件管理器**：選定後寫 `.claude/package-manager.json`，`package-manager` skill 規定之後所有安裝、執行、測試都照它；多個 lock 檔並存、設定與 lock 檔不符時停下來問，不自己刪。UI 包也會裝這兩樣（截圖驗收要啟動 dev server）。
@@ -384,7 +387,7 @@ bcd --clean         # 移除 worktree、刪已合併分支
 
 ---
 
-## Skills 詳解（29 個）
+## Skills 詳解（30 個）
 
 ### 常駐哲學（lean preset）
 
@@ -413,7 +416,8 @@ bcd --clean         # 移除 worktree、刪已合併分支
 
 | Skill | 觸發 | 功能 |
 |:--|:--|:--|
-| **ui-style-compliance** | 寫任何前端程式碼、跑 /ui-site /ui-page、呼叫 pencil 前 | 載入 DESIGN.md 並陳述關鍵規範、硬編碼禁令、產出後自檢與斷點規則的唯一來源；附 anti-ai.md、motion.md、fonts-cjk.md |
+| **ui-style-compliance** | 寫任何前端程式碼、跑 /ui-site /ui-page、呼叫 pencil 前 | 載入 DESIGN.md 並陳述關鍵規範、硬編碼禁令、產出後自檢與斷點規則的唯一來源；附 anti-ai.md、motion.md、effects.md（14 種效果配方、去哪挑動畫元素、參考網站怎麼學）、fonts-cjk.md |
+| **unslop** | 「去 AI 感」「美化這個畫面」、貼網址或截圖要改版時 | 改既有畫面：審視 → 確認方向 → 依序修九個層面（作者 Damir Sokolovsky，CC BY 4.0） |
 | **package-manager** | 跑任何 npm/pnpm/bun/uv/pip 指令、動 lock 檔前 | 照 `.claude/package-manager.json` 用對應指令，lock 檔衝突停下來問 |
 | **doc-writing** | 寫需求書、規格書、會議紀錄、設計書，或新增 `docs/` 檔案前 | 決定寫哪一份、內容放哪、怎麼寫不含糊；四份範本；md 轉 Word 腳本 |
 | **wbs** | 寫或改 WBS 前 | WBS 版面、欄位、狀態轉換、現況重算、歸檔規則的唯一來源 |
@@ -445,7 +449,7 @@ bcd --clean         # 移除 worktree、刪已合併分支
 
 ---
 
-## Commands 詳解（32 個）
+## Commands 詳解（33 個）
 
 ### 核心五個（presets 內含）
 
@@ -455,6 +459,7 @@ bcd --clean         # 移除 worktree、刪已合併分支
 | `/tdd` | 讀取 active 計畫接續 TDD；無計畫且任務不小（≥2 檔或 ≥1h）會建議先 `/plan` |
 | `/verify` | 全面驗證。參數：`quick`（建置+型別）/ `full`（預設）/ `pre-commit` / `pre-pr` |
 | `/review-code` | 一般任務的審查（opus）：內建 code-review＋規格收斂、文件債、命名、測試品質；跟 `/ponytail-review` 互補 |
+| `/debug` | 修 bug：先重現 → 用證據找原因 → 先寫會失敗的測試 → 改最小的地方 → 用原本的步驟確認 |
 | `/doc` | 寫會議紀錄、需求確認書、規格書、設計書並產 Word，見「專案文件」 |
 | `/lint-rule` | 把「不准這樣寫」變成會自動擋下來的專案規則，見「專案自己的 lint」 |
 | `/review-deep` | 關鍵任務的深度審查（強度升一級，多查「出問題怎麼退回」）；`/go` 判定為關鍵時自動改跑 |
@@ -490,21 +495,38 @@ bcd --clean         # 移除 worktree、刪已合併分支
 
 ---
 
-## Agents（21）與 Output Styles（17）
+## Agents（24）與 Output Styles（17）
 
 **Agent（子代理）是什麼**：放在專案 `.claude/agents/` 的說明檔，每個檔定義一個幫手（用途、可用工具、模型）。主 session 把一件事派給它，它在**自己的獨立 context** 做完，只把結論帶回來。適合「過程很長、答案很短」的工作；它自己一樣花 token，所以不是越多越好。用法見 [WORKFLOW.md](WORKFLOW.md) 第 7 節。
 
-兩個 preset 都會裝這三個：
+兩個 preset 都會裝這七個，流程走到時會自己派：
 
 | Agent | 做什麼 | 模型 | 誰會派它 |
 |:--|:--|:--|:--|
 | **code-finder** | 找功能在哪、誰呼叫它、改了影響誰；只回檔案:行號 | sonnet | `/plan`，或你直接叫 |
 | **check-runner** | 跑建置、型別、lint、測試；只回紅綠和失敗重點 | haiku | `/verify`、`/review-code` |
-| **bug-investigator** | 查執行期 bug 的根本原因，附證據；不動手修 | opus | `/go`（同一個錯修兩次還在時） |
+| **bug-investigator** | 查執行期 bug 的根本原因，附證據；不動手修 | opus | `/debug`、`/go` |
+| **conflict-resolver** | 解合併衝突：先讀兩邊的計畫再解，設計取捨交還給你 | opus | `/sync`、`/dispatch --merge`、`/commit` |
+| **security-infrastructure-auditor** | 安全稽核，套件漏洞只信掃描工具的輸出 | opus | `/review-deep` |
+| **architect** | 比較技術方案、寫決策紀錄到 `docs/decisions/` | opus | `/plan`（要選技術時先問你） |
+| **documentation-specialist** | 程式改了之後把 README、docs 對不上的地方改掉 | sonnet | `/commit`（改到指令、環境變數、API 時） |
 
-`--ui` 另外裝 ui-builder；裝了 `/e2e` 會自動補它要用的 agent。其餘是選裝庫，要用再 `blackcat --agents <名稱>`，output styles 用 `--output-styles`：
+`blackcat --team` 再加八個，要用時直接叫名字。不預設裝，因為每個 agent 的描述每次開 session 都會載入：
 
-- **選裝 Agents**：planner、architect、tdd-guide、code-reviewer、security-reviewer、build-error-resolver、e2e-runner、refactor-cleaner、doc-updater、docs-lookup、database-reviewer、python-reviewer、typescript-reviewer、rust-reviewer、rust-build-resolver、pytorch-build-resolver、chief-of-staff、ui-builder（`--ui` 自動裝）
+| Agent | 做什麼 | 模型 |
+|:--|:--|:--|
+| **planner** | 擬計畫草案；適合同時規劃好幾個功能 | opus |
+| **build-error-resolver** | 一次修一大串建置或型別錯誤 | opus |
+| **code-quality-specialist** | 快速看一個檔案或模組；正式審查用 `/review-code` | sonnet |
+| **test-automation-engineer** | 替既有程式碼補測試、修不穩定的測試 | opus |
+| **refactor-cleaner** | 在獨立 worktree 清掉沒用到的程式碼 | sonnet |
+| **e2e-validation-specialist** | Playwright 端到端測試（裝 `/e2e` 會自動補） | sonnet |
+| **deployment-expert** | Docker、CI、上線與回滾步驟；不代你部署 | opus |
+| **skill-curator** | 盤點 `.claude/` 裡沒用到、重複、過期的東西 | sonnet |
+
+`--ui` 另外裝 ui-builder。這些 agent（除了 code-finder、check-runner）改寫自 claude-GUNDAM-zh-tw：拿掉它的交接資料夾，改成把結果直接回報給主 session，路徑換成這裡的計畫、worklog 與 WBS。其餘是選裝庫，用 `blackcat --agents <名稱>`，output styles 用 `--output-styles`：
+
+- **選裝 Agents（語言專用，英文）**：docs-lookup、database-reviewer、python-reviewer、typescript-reviewer、rust-reviewer、rust-build-resolver、pytorch-build-resolver、chief-of-staff
 - **Output Styles（回覆方式，兩個 preset 都會裝）**：只改 Claude 在對話裡回覆你的寫法，不影響程式碼與文件（那是全域註記寫法管的）。`terse` 趕工用，只給結果和下一步，不解釋過程；`plain-language` 先用白話講結論與影響，再列技術細節，術語第一次出現附一句白話。在 Claude Code 打 `/output-style` 選，或在專案 `.claude/settings.json` 寫 `"outputStyle": "plain-language"` 固定下來。不選就是預設回覆方式
 - **Output Styles（文件模板）**：01-prd-product-spec、02-bdd-scenario-spec、03-architecture-design-doc、04-ddd-aggregate-spec、05-api-contract-spec、06-tdd-unit-spec、07-code-review-checklist、08-security-checklist、09-database-schema-spec、10-backend-python-impl、11-frontend-component-bdd、12-integration-contract-suite、13-data-contract-evolution、14-ci-quality-gates、15-Vision-output（適合要產出規格文件的場合）
 
@@ -561,11 +583,12 @@ Select common rules (Enter for all, n for none, numbers to pick): 2 9
 
 設計過程中參考過的專案（含直接收錄的 MIT 授權內容）：
 
-- [cursor/plugins 的 pstack](https://github.com/cursor/plugins/tree/main/pstack)（MIT © 2026 Lauren Tan，poteto；/lint-rule、/review-deep、bug-investigator 的作法參考自此，內容重寫）
+- [cursor/plugins 的 pstack](https://github.com/cursor/plugins/tree/main/pstack)（MIT © 2026 Lauren Tan，poteto；/lint-rule、/review-deep、/debug、bug-investigator 的作法參考自此，內容重寫）
 - [mattpocock/skills](https://github.com/mattpocock/skills)
 - [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail)（MIT，已收錄）
-- [bheadwei/claude-GUNDAM-zh-tw](https://github.com/bheadwei/claude-GUNDAM-zh-tw)（MIT © 2024 Claude Code Universal Template，授權全文見 `THIRD_PARTY_NOTICES.md`；ui-style-compliance、風格庫目錄、ui-builder 截圖驗收、WBS 格式、套件管理器規則、output styles、擴充決策表移植自此，已改寫為本 repo 路徑）
+- [bheadwei/claude-GUNDAM-zh-tw](https://github.com/bheadwei/claude-GUNDAM-zh-tw)（MIT © 2024 Claude Code Universal Template，授權全文見 `THIRD_PARTY_NOTICES.md`；ui-style-compliance、風格庫目錄、ui-builder 截圖驗收、角色 agent、WBS 格式、套件管理器規則、output styles、擴充決策表移植自此，已改寫為本 repo 路徑）
 - UI 風格庫上游（皆 MIT，授權原文在 `ui-library/_licenses/`，每個風格的來源在 `SOURCE.json`）：[VoltAgent/awesome-design-md](https://github.com/VoltAgent/awesome-design-md)、awesome-design-md-jp、oh-my-design；`self-extracted` 標記的 11 種由 GUNDAM 作者自行整理
+- [unslop](https://heydamir.design/unslop)（CC BY 4.0，作者 Damir Sokolovsky；經 GUNDAM 修改後再改寫，修改處標在 `skills/unslop/SKILL.md`）
 - [ultraworkers/claw-code](https://github.com/ultraworkers/claw-code)
 - [nutlope/hallmark](https://github.com/nutlope/hallmark)（MIT，v26.10.3 起停用）
 - [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill)（MIT，`--ui` 時抓進專案，只查使用體驗）
@@ -581,6 +604,7 @@ Select common rules (Enter for all, n for none, numbers to pick): 2 9
 
 | 版本 | 日期 | 內容 |
 |:--|:--|:--|
+| **v26.12.4** | 2026-12-22 | **Agent**：移植 claude-GUNDAM-zh-tw 的角色 agent 並改成中文與本 repo 的路徑；七個隨 preset 安裝並接進指令，八個用 `blackcat --team` 加裝；舊的英文版 code-reviewer、doc-updater、e2e-runner、security-reviewer、tdd-guide 由新的取代，舊專案自動換掉（舊檔在 backups）。**修 bug**：新增 `/debug`，bug-investigator 加上對半切、可推翻的假設、證實機制（參考 pstack 與 GUNDAM）。**WBS**：進度與下一個任務改由 `wbs.sh` 計算並檢查格式；新增「模組」欄、任務名稱寫法。**前端**：同步反 AI 感新規則（字重最多 600、動手前先確認方向）、新增效果庫 `effects.md` 與 `unslop` skill |
 | **v26.12.3** | 2026-12-22 | **模型**：全面不用 Fable，思考與審查用 opus、收尾用 sonnet；拿掉 `max` 設定；舊專案自動改。**文件**：新增 `/doc` 與 doc-writing skill（四份範本、寫作規則、md 轉 Word）；/spec 場景加編號，並先讀 `docs/` 的規格書 |
 | **v26.12.2** | 2026-12-22 | **指令盤點**：WBS 指令、/spec、/verify 併入兩個 preset，`--update` 會自動補缺的（不想要的寫進 `.claude/blackcat.conf` 的 `SKIP="..."`）；移除 /merge、/hub-delegate、/suggest-mode、/build-fix 與舊的 `--taskmaster`（它的 hook 會推薦不存在的 /task-review），舊專案自動移到 backups；check-counts 會檢查指令裡提到的每個指令都存在而且裝得到。**專案 lint**：新增 /lint-rule 與 project-lint hook。**參考 pstack**：/review-deep 的 finding 要用跑的證明並找出安全所依賴的事實、bug-investigator 修兩次沒好先驗證共同假設；四個只給人打的指令不再佔 context |
 | **v26.12.1** | 2026-12-22 | **Agent**：preset 開始附三個（code-finder、check-runner、bug-investigator），並接進 /plan、/verify、/review-code、/go、/task-auto；修掉 /plan、/tdd、/e2e、/hub-delegate、/suggest-mode 指向沒安裝或不存在的 agent；`--doctor` 列出 agent 用的模型；check-counts 會檢查指令派的 agent 存不存在；WORKFLOW.md 加 agent 用法 |

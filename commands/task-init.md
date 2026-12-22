@@ -44,7 +44,7 @@ WBS 的格式與更新規則以 `wbs` skill 為唯一來源，**寫檔前先讀�
 - 依里程碑分節（demo 也至少一個 `M1`）。里程碑是**使用者看得到的成果**，不是技術層
   （「會員可以登入」，不是「後端」）。
 - 任務顆粒：一個任務 0.5h～1 天，做完能單獨驗證。超過一天就再拆。
-- 每個任務標優先、依賴、預估。預估拿不準就寫區間的上限，並在「仍未釐清」記一筆。
+- 每個任務標模組、優先、依賴、預估。模組用專案的資料夾名稱，`/task-next` 靠它判斷能不能並行。預估拿不準就寫區間的上限，並在「仍未釐清」記一筆。
 - 會互相獨立、檔案不重疊的任務，在任務名後面不用註記，`/task-next` 會自己判斷能不能並行。
 - JS／TS 或 Python 專案、還沒有 `.claude/package-manager.json` → 第一個里程碑加一個任務
   「選定套件管理器」（做法就是跑 `/pm-choose`）。
@@ -54,7 +54,8 @@ WBS 的格式與更新規則以 `wbs` skill 為唯一來源，**寫檔前先讀�
 
 給使用者看完整 WBS（里程碑、任務表、總預估、風險），確認後才寫：
 
-- `.claude/taskmaster-data/wbs.md`（照 `wbs` skill 第 1 節，現況區照第 4 節算好）
+- `.claude/taskmaster-data/wbs.md`（照 `wbs` skill 第 1 節；寫完跑
+  `bash .claude/skills/wbs/scripts/wbs.sh --write` 算現況區，並修掉它列出的問題）
 - 時間紀錄不進 git：`.claude/taskmaster-data/sessions/.gitignore`，內容一行 `*`
 
 ## 完成訊息

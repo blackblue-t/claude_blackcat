@@ -65,9 +65,9 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # WBS commands are part of both presets: /go, /plan and /next recommend them,
 # and recommending a command the project does not have is worse than its cost.
 LEAN_SKILLS="ponytail ponytail-review worklog session-etiquette wbs package-manager doc-writing"
-LEAN_COMMANDS="go next sync grill grill-ui grill-doc spec doc plan clean-plan task-init task-add task-next task-auto task-status time-log pm-choose dispatch verify review-code review-deep lint-rule commit learn save-session session"
+LEAN_COMMANDS="go next debug sync grill grill-ui grill-doc spec doc plan clean-plan task-init task-add task-next task-auto task-status time-log pm-choose dispatch verify review-code review-deep lint-rule commit learn save-session session"
 STRICT_SKILLS="tdd-workflow verification-loop worklog session-etiquette wbs package-manager doc-writing"
-STRICT_COMMANDS="go next sync grill grill-ui grill-doc spec doc plan clean-plan task-init task-add task-next task-auto task-status time-log pm-choose dispatch verify review-code review-deep lint-rule commit learn save-session session tdd"
+STRICT_COMMANDS="go next debug sync grill grill-ui grill-doc spec doc plan clean-plan task-init task-add task-next task-auto task-status time-log pm-choose dispatch verify review-code review-deep lint-rule commit learn save-session session tdd"
 
 # Items renamed in this repo: "<old> <new>" pairs. When the new one installs,
 # the stale old copy is moved to backups so projects do not keep both.
@@ -76,12 +76,15 @@ RENAMED_COMMANDS="plans:clean-plan tidy:clean-plan"
 WRITING_SKILLS="speak-human-tw humanizer"
 # Reply styles: inert until picked with /output-style, so both presets ship them.
 PRESET_STYLES="terse plain-language"
-# Subagents both presets ship: each does work whose output is long and whose
-# answer is short, so the main session only pays for the answer.
-PRESET_AGENTS="code-finder check-runner bug-investigator"
+# Subagents both presets ship: the ones a command dispatches by itself. Each
+# does work whose output is long and whose answer is short.
+PRESET_AGENTS="code-finder check-runner bug-investigator conflict-resolver security-infrastructure-auditor architect documentation-specialist"
+# --team: the rest of the role agents. Nothing dispatches them automatically,
+# and every description is loaded into every session, so they are opt-in.
+TEAM_AGENTS="planner build-error-resolver code-quality-specialist test-automation-engineer refactor-cleaner e2e-validation-specialist deployment-expert skill-curator"
 UI_COMMANDS="ui-style ui-add ui-site ui-page pm-choose"
 UI_AGENTS="ui-builder"
-UI_SKILLS="ui-style-compliance package-manager"
+UI_SKILLS="ui-style-compliance unslop package-manager"
 PM_COMMANDS="task-init task-add task-next task-auto task-status time-log pm-choose"
 PM_SKILLS="wbs package-manager"
 
@@ -101,6 +104,7 @@ list_items() {
     echo ""
     echo "-- extras --"
     echo "--ui          (frontend pack: $UI_COMMANDS)"
+    echo "--team        (role agents: $TEAM_AGENTS)"
     echo "--pm          (project management pack: $PM_COMMANDS)"
 }
 
@@ -124,6 +128,10 @@ ADD-ON PACKS (combine freely)
   --ui             Frontend: pick a style from 104 references (/ui-style),
                    site map (/ui-site), build pages (/ui-page) with
                    screenshot checks.
+  --team           Eight more role agents to call by name: planner, build
+                   errors, quick review, tests, cleanup, e2e, deployment,
+                   skill upkeep. (The seven that commands use on their own
+                   come with every preset.)
   --pm             (now part of every preset; kept so old notes still work)
   --writing        Writing: remove AI tone from Chinese / English text.
 
@@ -212,6 +220,7 @@ USAGE_MODE=false
 PRESET="lean"
 
 PM=false
+TEAM=false
 SKILLS=""
 COMMANDS=""
 AGENTS=""
@@ -234,6 +243,7 @@ while [ $# -gt 0 ]; do
         --graphify-remove) GRAPHIFY_REMOVE=true ;;
         --ui) UI=true ;;
         --pm) PM=true ;;
+        --team) TEAM=true ;;
         --ui-refresh) UI_REFRESH=true ;;
         --usage|--skill-freq) USAGE_MODE=true ;;
         --skills) SKILLS="${2//,/ }"; shift ;;
@@ -634,6 +644,7 @@ else
     fi
     [ -z "$STYLES" ] && STYLES="$PRESET_STYLES"
     AGENTS="$PRESET_AGENTS $AGENTS"
+    [ "$TEAM" = true ] && AGENTS="$AGENTS $TEAM_AGENTS"
     echo "[preset] $PRESET"
 fi
 
@@ -1251,6 +1262,17 @@ retire_cmd() { # $1=command $2=text its description contains $3=what to use now
 }
 while IFS='|' read -r c mark now; do retire_cmd "$c" "$mark" "$now"; done < "$SCRIPT_DIR/templates/retired-commands.txt"
 
+# Same for agents: a renamed one is swapped for its replacement.
+while IFS='|' read -r a mark now; do
+    f="$DEST/agents/$a.md"
+    [ -f "$f" ] && head -5 "$f" | grep -qF "$mark" || continue
+    mkdir -p "$DEST/backups/retired" && mv "$f" "$DEST/backups/retired/agent-$a.md"
+    if [ -f "$SCRIPT_DIR/agents/$now.md" ] && [ ! -f "$DEST/agents/$now.md" ]; then
+        cp "$SCRIPT_DIR/agents/$now.md" "$DEST/agents/$now.md"
+    fi
+    echo "[retired] agent $a -> $now (old copy in .claude/backups/retired/)"
+done < "$SCRIPT_DIR/templates/retired-agents.txt"
+
 # The old --taskmaster pack registered hooks that kept suggesting commands
 # which never existed (/task-review). Unregister and shelve them. Files are
 # matched by hash: other templates ship hooks with the same names.
@@ -1287,9 +1309,12 @@ ensure_agent() { # $1=agent $2=needed by
     echo "[new] agents/$1 (used by $2)"
 }
 if [ -f "$DEST/commands/go.md" ]; then
-    for a in $PRESET_AGENTS; do ensure_agent "$a" "/go /plan /verify"; done
+    for a in $PRESET_AGENTS; do
+        case "$SKIP_ITEMS" in *" $a "*) ;; *) ensure_agent "$a" "the workflow" ;; esac
+    done
 fi
-[ -f "$DEST/commands/e2e.md" ] && ensure_agent e2e-runner /e2e
+[ -f "$DEST/commands/e2e.md" ] && ensure_agent e2e-validation-specialist /e2e
+[ -f "$DEST/skills/ui-style-compliance/SKILL.md" ] && [ ! -d "$DEST/skills/unslop" ] && case "$SKIP_ITEMS" in *" unslop "*) ;; *) install_skill unslop ;; esac
 
 # Hallmark was fetched by --ui up to v26.10.2. Its rules clash with the
 # chosen brand style and duplicate anti-ai.md, so it is retired: move the

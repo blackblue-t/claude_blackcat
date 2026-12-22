@@ -36,7 +36,9 @@ git rev-list --left-right --count @{u}...HEAD          # 左＝落後幾個、�
 | 只超前 | 不用拉。`/sync push` 才推 |
 | 分岔（兩邊都有新提交） | 本地這幾個提交**都還沒推過** → `git pull --rebase`（把本地提交接到遠端後面，歷史保持一直線）。已經推過 → `git pull --no-rebase`（合併），不要 rebase 已公開的提交 |
 
-**衝突時**（rebase 或 merge 停下來）：
+**衝突時**（rebase 或 merge 停下來）：只有一兩處小衝突就自己照下面解；檔案多或牽涉邏輯時派
+`conflict-resolver` agent，它解完只會 `git add`，後面的第 4 步還是這裡做。它回 `BLOCKED` 就把兩邊的
+主張拿給使用者選。
 
 1. 列出衝突的檔案，每個檔案用一句話說明兩邊各改了什麼。
 2. 兩邊改的是不同的東西 → 兩邊都保留，解完跑專案的測試。
