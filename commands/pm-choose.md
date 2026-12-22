@@ -1,6 +1,7 @@
 ---
 description: 選擇或切換專案的套件管理器（Node：bun/pnpm/npm；Python：uv/poetry/pip），寫入 .claude/package-manager.json。之後所有安裝、執行、測試指令都照它。
 model: sonnet
+disable-model-invocation: true
 ---
 <!-- 模型路由：偵測 lock 檔加一兩題問答，sonnet 就夠。 -->
 

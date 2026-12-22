@@ -1,6 +1,7 @@
 ---
 description: 開發時間報表：按日、按 WBS 任務統計實際花的時間與費用。紀錄由狀態列自動寫，不用手動打卡。
 model: sonnet
+disable-model-invocation: true
 ---
 <!-- 模型路由：讀檔加總，sonnet 就夠。 -->
 

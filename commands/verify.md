@@ -45,6 +45,10 @@ model: sonnet
 - 報告通過/失敗數量
 - 報告覆蓋率百分比
 
+### 4.5 專案規則
+- 有 `.claude/hooks/project-lint.sh` 就跑 `bash .claude/hooks/project-lint.sh`（只看這次改動的行）
+- 結束碼 2＝有違規，算 FAIL，照它的 `fix:` 列出來
+
 ### 5. Console.log 稽核
 - 搜尋原始碼中的 console.log
 - 報告位置
@@ -64,6 +68,7 @@ Build:    [OK/FAIL]
 Types:    [OK/X errors]
 Lint:     [OK/X issues]
 Tests:    [X/Y passed, Z% coverage]
+Rules:    [OK/X violations]
 Secrets:  [OK/X found]
 Logs:     [OK/X console.logs]
 

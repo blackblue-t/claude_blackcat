@@ -24,7 +24,8 @@ model: opus
 ### 0. 機器檢查門檻（先跑，紅了就別審）
 
 跑專案的 build / type / lint / test（等同 `/verify` 的檢查）。有 `check-runner` agent 就派它跑，
-只收結果；它回報的結束碼（exit）不是 0 就算紅。
+只收結果；它回報的結束碼（exit）不是 0 就算紅。專案規則也算在內：
+`bash .claude/hooks/project-lint.sh`（有這個檔才跑）。
 
 - **紅的** → 停下，回報失敗內容，**不進入審查**——建置壞掉的程式碼
   不值得花貴模型逐行看，先修好再回來。
@@ -82,6 +83,10 @@ model: opus
   不是名詞、函式是不是動詞開頭、有沒有用到禁用字、名稱和實際行為對不對得上（名叫
   `getX` 卻會寫資料庫、名叫 `parse` 卻還上傳）。計畫有「命名表」時對照它。標 `[fix]`，
   附建議的新名稱和中文說明；改名會動到對外介面時改標 `[design]`。
+- **繞過規則**：這次的 diff 有沒有改 `.claude/lint/rules.conf`、新增 `lint-ok:`、關掉 linter 規則
+  或跳過測試。使用者沒同意過的標 `[fix]`，要求還原。
+- **重複的錯**：finding 跟以前修過的是同一種（worklog 歸檔或 `.claude/learned/` 有）→ 在結論加一行
+  「建議 `/lint-rule <一句話>`」，讓它下次自動被擋。
 - **文件債**：範圍內改到對外介面（API 路由、controller、OpenAPI／proto、
   資料庫 schema 與 migration、套件公開的 export、CLI 參數），但對應的
   文件（README、`docs/`、API 文件、CHANGELOG）在這次範圍內沒有一起改

@@ -224,7 +224,7 @@ if [ "$MODE" = "loop" ]; then
     STATUS_FILE="$LOG_DIR/loop-status"
     [ -f "$WBS" ] || { echo "[loop] no WBS at .claude/taskmaster-data/wbs.md -- run /task-init first"; exit 1; }
     [ -f "$PROJ/.claude/commands/task-auto.md" ] || {
-        echo "[loop] /task-auto is not installed here -- run: blackcat --pm"; exit 1; }
+        echo "[loop] /task-auto is not installed here -- run: blackcat --update"; exit 1; }
     if [ -n "$(git -C "$PROJ" status --porcelain)" ]; then
         echo "[loop] working tree is not clean. Commit or put away these first:"
         git -C "$PROJ" status --short | sed 's/^/    /'
@@ -274,8 +274,10 @@ if [ "$MODE" = "loop" ]; then
         rm -f "$STATUS_FILE"
         LOG="$LOG_DIR/loop-$STAMP-$i.log"
         echo "[loop $i/$LOOP_MAX] starting a fresh session (log: ${LOG#$PROJ/})"
-        ( cd "$PROJ" && claude -p "/task-auto" --model "$DISPATCH_MODEL" $LOOP_PERM $BUDGET_FLAG ) > "$LOG" 2>&1 || true
+        ( cd "$PROJ" && claude -p "/task-auto" --model "$DISPATCH_MODEL" $LOOP_PERM $BUDGET_FLAG < /dev/null ) > "$LOG" 2>&1 || true
         LAST="$(head -1 "$STATUS_FILE" 2>/dev/null | tr -d '\r')"
+        # Status file not writable (permission settings): read the reply instead.
+        [ -n "$LAST" ] || LAST="$(sed -n 's/^[^A-Za-z]*LOOP-STATUS:[[:space:]]*//p' "$LOG" | tail -1 | tr -d '\r`*')"
         [ -n "$LAST" ] || LAST="NO_STATUS (session ended without reporting -- see the log)"
         echo "[loop $i/$LOOP_MAX] $LAST"
         case "$LAST" in

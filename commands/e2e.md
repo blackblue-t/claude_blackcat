@@ -1,5 +1,5 @@
 ---
-description: 使用 Playwright 生成並執行端到端測試。建立測試旅程、執行測試、擷取截圖/影片/trace。
+description: 使用 Playwright 生成並執行端到端測試。建立測試旅程、執行測試、擷取截圖/影片、trace。
 ---
 
 # E2E 指令
@@ -75,6 +75,6 @@ npx playwright show-report
 ## 與其他指令的搭配
 
 - 用 `/plan` 識別要測試的關鍵旅程
-- 用 `/tdd` 做單元測試（更快、更細粒度）
+- 用 `/tdd`（strict 專案） 做單元測試（更快、更細粒度）
 - 用 `/e2e` 做整合和使用者旅程測試
 - 用 `/review-code` 驗證測試品質

@@ -1,5 +1,5 @@
 ---
-description: 重述需求、評估風險、建立逐步實作計畫。確認後存檔到 .claude/plans/，供 /tdd 與後續 session 接續。
+description: 重述需求、評估風險、建立逐步實作計畫。確認後存檔到 .claude/plans/，供 /tdd（strict 專案）與後續 session 接續。
 model: fable
 ---
 <!-- 模型路由：規劃用 Fable 5（最強推理只花在計劃階段）。
@@ -130,6 +130,5 @@ wbs: 2.3                                 # 對應 WBS 任務編號；沒有 WBS 
 ## 與其他指令的搭配
 
 規劃完成後：
-- 用 `/tdd` 以測試驅動開發方式實作
-- 如有建置錯誤用 `/build-fix`
+- 有裝 `/tdd` 的專案（strict）用它實作，沒裝就直接做
 - 用 `/review-code` 審查完成的實作

@@ -1,0 +1,4 @@
+merge|/dispatch --merge 的薄包裝|/dispatch --merge
+hub-delegate|協調 Agent 委派執行任務|name the agent, or type @
+suggest-mode|調整 Agent 建議的頻率|nothing; it had no effect
+build-fix|以最小、安全的變更漸進式修復建置|/go, or just paste the error

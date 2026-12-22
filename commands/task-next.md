@@ -53,4 +53,4 @@ description: 從 WBS 取下一個可以做的任務（依賴都完成、優先�
 
 - 這幾列都改 `進行中`；`.current-task` 寫 `parallel`（時間不歸到單一任務）
 - 走 `/plan` 的「並行任務匯出」，每個任務檔 frontmatter 加 `wbs: <編號>`
-- 接著 `/dispatch`。`/merge` 合併後由 `/commit` 依各任務檔的 `wbs:` 逐列改完成
+- 接著 `/dispatch`。`/dispatch --merge` 合併後由 `/commit` 依各任務檔的 `wbs:` 逐列改完成

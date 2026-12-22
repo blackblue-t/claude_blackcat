@@ -14,6 +14,7 @@ description: Use when adding or changing anything under .claude/ (or the blackca
 
 | 問 | 是 → 放這裡 | 為什麼 |
 |---|---|---|
+| 看程式碼文字就認得出來的錯？ | 專案規則（`/lint-rule` → `.claude/lint/rules.conf`） | 每次改檔自動檢查，不佔 context |
 | 工具呼叫**當下**能用程式判斷對錯？ | Hook（PreToolUse，`exit 2` 擋下、stderr 回給模型） | 唯一擋得住的地方。判斷得出來就別靠自律 |
 | 某個事件**當下**要把資訊塞進對話？ | Hook（SessionStart／UserPromptSubmit／PostToolUse 的 `additionalContext`） | PreToolUse 不支援 `additionalContext` |
 | **每個**任務都適用，而且不長？ | CLAUDE.md（或它 `@import` 的檔） | 常駐的成本是稀釋其他規則的注意力，不只 token |
@@ -51,7 +52,7 @@ skill 只有被喚起才載入，喚起的唯一依據是 `description`。
 | 不好（內容摘要） | 好（觸發條件） |
 |---|---|
 | `PostgreSQL 索引知識` | `Use when 設計 schema、寫 SQL 或查詢變慢時` |
-| `測試覆蓋率標準` | `Use when writing or fixing tests, running /tdd, deciding coverage targets` |
+| `測試覆蓋率標準` | `Use when writing or fixing tests, running /tdd (strict), deciding coverage targets` |
 
 - 開頭用 `Use when …`，逼自己寫情境
 - 放使用者實際會說的話（「說人話」「這段好 AI」）

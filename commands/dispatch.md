@@ -19,8 +19,7 @@ model: sonnet
 
 從 main/master 出發的真跑會**自動建立整合分支並切換 HEAD**（dry-run 不會，
 只提示）。所以**相對於 main，順序是 review → merge**——`--merge` 合的只是
-中繼站。跟使用者說明狀態時務必講清楚這兩層。合併沒有獨立的 `/merge`？有——
-它就是本指令 `--merge` 的薄包裝。
+中繼站。跟使用者說明狀態時務必講清楚這兩層。
 
 參數直通：`$ARGUMENTS` 原樣傳給 `blackcat-dispatch`
 （例：`/dispatch --dry-run`、`/dispatch --max 3`、`/dispatch --merge`、

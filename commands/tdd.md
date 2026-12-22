@@ -69,6 +69,5 @@ REPEAT:   下一個功能/場景
 
 - 先用 `/plan` 了解要建構什麼
 - 用 `/tdd` 以測試驅動方式實作
-- 如有建置錯誤用 `/build-fix`
 - 用 `/review-code` 審查實作
 - 用 `/verify` 驗證覆蓋率

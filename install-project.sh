@@ -12,7 +12,6 @@
 #   bash install-project.sh <project-path> --all        # install everything
 #   bash install-project.sh <project-path> --skills a,b --commands x,y --agents m,n
 #   bash install-project.sh <project-path> --rules python    # coding rules (common + language sets)
-#   bash install-project.sh <project-path> --taskmaster # add TaskMaster workflow (project-template)
 #   bash install-project.sh <project-path> --update     # update-only: refresh installed items that changed in this repo
 #   bash install-project.sh <project-path> --models     # re-open the per-stage model picker
 #   bash install-project.sh <project-path> --graphify   # set up Graphify knowledge graph (experimental, needs graphify CLI)
@@ -63,10 +62,12 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # worklog + commit are in both presets: they carry the model-routing relay
 # (plan on Fable -> execute on the session model writing .claude/worklog.md
 # -> review-code on Fable reads only that scope -> commit on sonnet).
-LEAN_SKILLS="ponytail ponytail-review worklog session-etiquette"
-LEAN_COMMANDS="go next sync grill grill-ui grill-doc plan clean-plan dispatch merge review-code review-deep commit learn save-session session"
-STRICT_SKILLS="tdd-workflow verification-loop worklog session-etiquette"
-STRICT_COMMANDS="go next sync grill grill-ui grill-doc plan clean-plan spec dispatch merge tdd verify review-code review-deep commit learn save-session session"
+# WBS commands are part of both presets: /go, /plan and /next recommend them,
+# and recommending a command the project does not have is worse than its cost.
+LEAN_SKILLS="ponytail ponytail-review worklog session-etiquette wbs package-manager"
+LEAN_COMMANDS="go next sync grill grill-ui grill-doc spec plan clean-plan task-init task-add task-next task-auto task-status time-log pm-choose dispatch verify review-code review-deep lint-rule commit learn save-session session"
+STRICT_SKILLS="tdd-workflow verification-loop worklog session-etiquette wbs package-manager"
+STRICT_COMMANDS="go next sync grill grill-ui grill-doc spec plan clean-plan task-init task-add task-next task-auto task-status time-log pm-choose dispatch verify review-code review-deep lint-rule commit learn save-session session tdd"
 
 # Items renamed in this repo: "<old> <new>" pairs. When the new one installs,
 # the stale old copy is moved to backups so projects do not keep both.
@@ -101,7 +102,6 @@ list_items() {
     echo "-- extras --"
     echo "--ui          (frontend pack: $UI_COMMANDS)"
     echo "--pm          (project management pack: $PM_COMMANDS)"
-    echo "--taskmaster  (project-template: TaskMaster hooks + settings + coordination)"
 }
 
 show_help() {
@@ -124,9 +124,7 @@ ADD-ON PACKS (combine freely)
   --ui             Frontend: pick a style from 104 references (/ui-style),
                    site map (/ui-site), build pages (/ui-page) with
                    screenshot checks.
-  --pm             Project management: WBS task list (/task-init,
-                   /task-next, /task-status), automatic time log
-                   (/time-log), package manager choice (/pm-choose).
+  --pm             (now part of every preset; kept so old notes still work)
   --writing        Writing: remove AI tone from Chinese / English text.
 
 REPLY STYLES (installed with every preset; switch in Claude Code with
@@ -140,7 +138,6 @@ REPLY STYLES (installed with every preset; switch in Claude Code with
                    code bases, and check /time-log or --usage afterwards.
   --graphify-remove  Take Graphify back out: its skill, CLAUDE.md section,
                    hooks and git hooks. Asks before deleting graphify-out/.
-  --taskmaster     Old TaskMaster hooks. New projects: use --pm instead.
 
 CODING RULES
   --rules python   Copy coding rules (common + the language) into .claude/rules/.
@@ -199,7 +196,6 @@ fi
 DEST="$TARGET/.claude"
 
 ALL=false
-TASKMASTER=false
 WRITING=false
 RULES=""
 NO_RULES=false
@@ -227,7 +223,7 @@ while [ $# -gt 0 ]; do
         --lean) PRESET="lean" ;;
         --strict) PRESET="strict" ;;
         --writing) WRITING=true ;;
-        --taskmaster) TASKMASTER=true ;;
+        --taskmaster) echo "[error] --taskmaster was removed: the WBS commands now come with every preset"; exit 1 ;;
         --rules) RULES="${2//,/ }"; shift ;;
         --no-rules) NO_RULES=true ;;
         --update) UPDATE_ONLY=true ;;
@@ -536,7 +532,7 @@ run_doctor() {
     fi
     local nsk=0 ncm=0 nag=0 dsc=0
     for f in "$DEST"/skills/*/SKILL.md; do [ -f "$f" ] || continue; nsk=$((nsk+1)); dsc=$((dsc+$(grep -m1 '^description:' "$f" | wc -c))); done
-    for f in "$DEST"/commands/*.md; do [ -f "$f" ] || continue; ncm=$((ncm+1)); dsc=$((dsc+$(grep -m1 '^description:' "$f" | wc -c))); done
+    for f in "$DEST"/commands/*.md; do [ -f "$f" ] || continue; ncm=$((ncm+1)); head -6 "$f" | grep -q '^disable-model-invocation: true' && continue; dsc=$((dsc+$(grep -m1 '^description:' "$f" | wc -c))); done
     for f in "$DEST"/agents/*.md; do [ -f "$f" ] || continue; nag=$((nag+1)); dsc=$((dsc+$(grep -m1 '^description:' "$f" | wc -c))); done
     total=$((total+dsc))
     printf "  %-46s %7s B  (%s skills, %s commands, %s agents)\n" "descriptions of installed items" "$dsc" "$nsk" "$ncm" "$nag"
@@ -745,9 +741,10 @@ for o in $STYLES; do install_md output-styles "$o"; done
 # the command is already registered). Needs jq to edit JSON safely; without
 # it, print the entry so the user can paste it.
 register_hook() { # $1=event $2=matcher $3=command
-    local sf="$DEST/settings.json"
-    if [ -f "$sf" ] && grep -qF "$(basename "${3%\"}")" "$sf"; then
-        echo "  [keep] $1 hook $(basename "${3%\"}") (already registered)"
+    local sf="$DEST/settings.json" hn
+    hn="$(printf '%s' "$3" | grep -oE '[A-Za-z0-9_-]+\.sh' | tail -1)"
+    if [ -f "$sf" ] && grep -qF "$hn" "$sf"; then
+        echo "  [keep] $1 hook $hn (already registered)"
         return 0
     fi
     if ! command -v jq >/dev/null 2>&1; then
@@ -761,7 +758,7 @@ register_hook() { # $1=event $2=matcher $3=command
         '.hooks[$ev] = ((.hooks[$ev] // []) + [{"matcher": $m, "hooks": [{"type": "command", "command": $c, "timeout": 10}]}])' \
         "$sf" > "$tmp"; then
         mv "$tmp" "$sf"
-        echo "  [hook] $1 ($2) -> $(basename "${3%\"}")"
+        echo "  [hook] $1 ($2) -> $hn"
     else
         rm -f "$tmp"
         echo "  [error] could not update $sf (invalid JSON?) -- hook not registered"
@@ -1220,7 +1217,7 @@ if [ "$UPDATE_ONLY" != true ]; then
 fi
 
 # ------------------------------------------------------------------- pm ----
-# Project management pack (opt-in): WBS in .claude/taskmaster-data/wbs.md,
+# Project management commands (in every preset; --pm adds only these): WBS in .claude/taskmaster-data/wbs.md,
 # /task-next feeds /go and /plan, /commit marks rows done. Time is logged
 # by the global statusline whenever .claude/taskmaster-data/ exists (that
 # folder is created by /task-init), so there is no hook to install.
@@ -1231,37 +1228,9 @@ install_pm() {
     echo "  next: /task-init to build the WBS (time tracking starts after that)"
 }
 
-if [ "$UPDATE_ONLY" != true ]; then
-    if [ "$PM" = true ]; then
-        echo ""
-        install_pm
-    elif [ -t 0 ] && [ "$MODEL_PICK" = true ] && [ ! -f "$DEST/commands/task-init.md" ]; then
-        echo ""
-        printf "[pm] Track this project with a WBS and time log (/task-init /task-next /time-log)? [y/N] "
-        read -r ans || ans=""
-        case "$ans" in
-            y|Y|yes|YES) install_pm ;;
-            *) echo "  (add it later any time with: blackcat --pm)" ;;
-        esac
-    fi
-fi
-
-if [ "$TASKMASTER" = true ]; then
+if [ "$UPDATE_ONLY" != true ] && [ "$PM" = true ]; then
     echo ""
-    echo "[taskmaster] installing project-template..."
-    for item in hooks coordination context taskmaster-data logs; do
-        src="$SCRIPT_DIR/project-template/$item"
-        [ -d "$src" ] || continue
-        if [ -d "$DEST/$item" ]; then echo "  [keep] $item (already exists)"; continue; fi
-        cp -r "$src" "$DEST/$item"
-        echo "  [copy] $item"
-    done
-    if [ ! -f "$DEST/settings.json" ]; then
-        cp "$SCRIPT_DIR/project-template/settings.json" "$DEST/settings.json"
-        echo "  [copy] settings.json"
-    else
-        echo "  [keep] settings.json (already exists -- merge TaskMaster hooks manually)"
-    fi
+    install_pm
 fi
 
 # Commands installed before v26.11.3 pinned "model: claude-fable-5". That id
@@ -1288,10 +1257,64 @@ ensure_cmd() { # $1=command $2=needed by
     NEW_CMDS="$NEW_CMDS $1"
 }
 NEW_CMDS=""
-if [ -f "$DEST/commands/go.md" ]; then
-    for c in sync next review-deep; do ensure_cmd "$c" /go; done
+# SKIP="x y" in .claude/blackcat.conf keeps deliberately removed items away.
+SKIP_ITEMS=" $(sed -n 's/^SKIP=["\x27]\{0,1\}\([^"\x27]*\).*/\1/p' "$DEST/blackcat.conf" 2>/dev/null | tr -d '\r' | head -1) "
+if [ -f "$DEST/commands/go.md" ] || [ -f "$DEST/commands/task-next.md" ]; then
+    for c in $LEAN_COMMANDS; do
+        case "$SKIP_ITEMS" in *" $c "*) ;; *) ensure_cmd "$c" "the workflow" ;; esac
+    done
+    for k in wbs package-manager; do
+        case "$SKIP_ITEMS" in *" $k "*) continue ;; esac
+        [ -d "$DEST/skills/$k" ] || install_skill "$k"
+    done
+    # Project lint: the project's own banned patterns (/lint-rule adds them).
+    # Runs after every edit; exits at once while there are no rules.
+    mkdir -p "$DEST/hooks" "$DEST/lint"
+    if [ ! -f "$DEST/hooks/project-lint.sh" ]; then
+        cp "$SCRIPT_DIR/project-hooks/project-lint.sh" "$DEST/hooks/project-lint.sh"
+        echo "[new] hooks/project-lint.sh"
+    fi
+    [ -f "$DEST/lint/rules.conf" ] || cp "$SCRIPT_DIR/templates/lint/rules.conf" "$DEST/lint/rules.conf"
+    register_hook PostToolUse "Write|Edit|MultiEdit" 'bash "$CLAUDE_PROJECT_DIR/.claude/hooks/project-lint.sh" --hook'
 fi
-[ -f "$DEST/commands/task-next.md" ] && ensure_cmd task-auto "bcd --loop"
+
+# Retired commands: move blackcat's own copy (recognized by its description,
+# so a project's command with the same name is left alone) to backups.
+retire_cmd() { # $1=command $2=text its description contains $3=what to use now
+    local f="$DEST/commands/$1.md"
+    [ -f "$f" ] && head -5 "$f" | grep -qF "$2" || return 0
+    mkdir -p "$DEST/backups/retired" && mv "$f" "$DEST/backups/retired/$1.md"
+    echo "[retired] /$1 -> $3 (old copy in .claude/backups/retired/)"
+}
+while IFS='|' read -r c mark now; do retire_cmd "$c" "$mark" "$now"; done < "$SCRIPT_DIR/templates/retired-commands.txt"
+
+# The old --taskmaster pack registered hooks that kept suggesting commands
+# which never existed (/task-review). Unregister and shelve them. Files are
+# matched by hash: other templates ship hooks with the same names.
+if [ -f "$DEST/hooks/post-write.sh" ] && [ -f "$DEST/settings.json" ]; then
+    TM_OLD=""
+    for pair in agent-monitor:e25545b1e0ac post-write:7ef766aa3edf pre-tool-use:bd81f5b07079 session-start:2173db0d6ced user-prompt-submit:320a85158cfc; do
+        f="$DEST/hooks/${pair%%:*}.sh"
+        [ -f "$f" ] && [ "$(tr -d '\r' < "$f" | sha256sum | cut -c1-12)" = "${pair#*:}" ] && TM_OLD="$TM_OLD ${pair%%:*}.sh"
+    done
+    if [ -n "$TM_OLD" ] && command -v jq >/dev/null 2>&1; then
+        mkdir -p "$DEST/backups/retired"
+        cp "$DEST/settings.json" "$DEST/backups/retired/settings.json"
+        if jq --arg old "$TM_OLD" '($old | split(" ") | map(select(. != ""))) as $o
+            | .hooks |= (with_entries(.value |= (map(.hooks |= map(select((.command // "") as $c | any($o[]; . as $n | $c | contains(".claude/hooks/" + $n)) | not))) | map(select((.hooks | length) > 0)))) | with_entries(select((.value | length) > 0)))' \
+            "$DEST/settings.json" > "$DEST/settings.json.tmp.$$"; then
+            mv "$DEST/settings.json.tmp.$$" "$DEST/settings.json"
+            for f in $TM_OLD; do mv "$DEST/hooks/$f" "$DEST/backups/retired/$f"; done
+            echo "[retired] old TaskMaster hooks:$TM_OLD (they suggested commands that do not exist)"
+        else
+            rm -f "$DEST/settings.json.tmp.$$"
+            echo "[warn] could not clean old TaskMaster hooks out of settings.json"
+        fi
+    elif [ -n "$TM_OLD" ]; then
+        echo "[warn] old TaskMaster hooks suggest commands that do not exist; install jq and rerun to remove them"
+    fi
+fi
+
 # Same for agents a command dispatches by name.
 ensure_agent() { # $1=agent $2=needed by
     [ -f "$DEST/agents/$1.md" ] && return 0
@@ -1303,7 +1326,6 @@ ensure_agent() { # $1=agent $2=needed by
 if [ -f "$DEST/commands/go.md" ]; then
     for a in $PRESET_AGENTS; do ensure_agent "$a" "/go /plan /verify"; done
 fi
-[ -f "$DEST/commands/build-fix.md" ] && ensure_agent build-error-resolver /build-fix
 [ -f "$DEST/commands/e2e.md" ] && ensure_agent e2e-runner /e2e
 case " $NEW_CMDS " in *" review-deep "*)
     if grep -q '^model: fable[[:space:]]*$' "$DEST/commands/review-code.md" 2>/dev/null; then

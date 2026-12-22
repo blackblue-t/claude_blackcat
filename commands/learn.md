@@ -23,6 +23,8 @@ model: sonnet
 
 ## 寫到哪裡：先分流
 
+- **看程式碼文字就認得出來的錯**（用了不該用的函式、從不該 import 的地方 import、同一個常數定義兩份）→
+  不要寫成教訓，改跑 `/lint-rule`。會自動擋下來的檢查比文字可靠，寫了就不用再留文字。
 - **跟特定檔案有關**（「改 `src/report/*.java` 的日期要先轉 UTC」）→
   寫成 `.claude/learned/<YYYY-MM-DD>-<slug>.md`，格式照同目錄的
   `_TEMPLATE.md`，`files:` 填會觸發這個坑的檔案樣式。之後只有在 Claude

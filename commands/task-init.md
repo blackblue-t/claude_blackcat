@@ -48,7 +48,7 @@ WBS 的格式與更新規則以 `wbs` skill 為唯一來源，**寫檔前先讀�
 - 會互相獨立、檔案不重疊的任務，在任務名後面不用註記，`/task-next` 會自己判斷能不能並行。
 - JS／TS 或 Python 專案、還沒有 `.claude/package-manager.json` → 第一個里程碑加一個任務
   「選定套件管理器」（做法就是跑 `/pm-choose`）。
-- 有前端、還沒有 `.claude/ui/DESIGN.md` → 加「定義 UI 風格」任務（做法是 `/ui-style`）。
+- 有前端、還沒有 `.claude/ui/DESIGN.md` → 加「定義 UI 風格」任務（做法是 `/ui-style`；沒裝就先在終端機跑 `blackcat --ui`）。
 
 ## 步驟 5：確認後寫檔
 

@@ -64,6 +64,35 @@ for n in $(grep -ohE '(\*\*|`)[a-z0-9-]+(\*\*|`) agent' commands/*.md | sed -E '
     [ -f "agents/$n.md" ] || bad "a command dispatches agent $n, but agents/$n.md does not exist"
 done
 
+echo "[refs] every /command mentioned is one the project will have"
+# commands/, agents/, the preset skills and WORKFLOW.md may name: a command in
+# LEAN_COMMANDS, a Claude Code built-in, or an optional command when the same
+# line says how to get it (blackcat --ui / strict / installed-if).
+CORE=" $(grep -m1 '^LEAN_COMMANDS=' install-project.sh | sed 's/^[^"]*"//; s/".*//') "
+UI=" $(grep -m1 '^UI_COMMANDS=' install-project.sh | sed 's/^[^"]*"//; s/".*//') "
+BUILTIN=" clear compact memory model code-review output-style resume agents usage goal loop "
+SKILLREF=" $(ls skills | tr '\n' ' ') "
+REFS="$(grep -noE '(^|[^A-Za-z0-9_./~:*>}"<-])/[a-z][a-z0-9]*(-[a-z0-9]+)*($|[^A-Za-z0-9_/.*-])' \
+    commands/*.md WORKFLOW.md $(ls agents/{code-finder,check-runner,bug-investigator,ui-builder}.md) \
+    skills/{worklog,session-etiquette,wbs,package-manager,ponytail,ponytail-review,writing-extensions,ui-style-compliance}/*.md 2>/dev/null \
+    | sed -E 's/^([^:]+):([0-9]+):.*\/([a-z0-9-]+).*$/\1 \2 \3/' | sort -u)"
+while read -r f no n; do
+    [ -n "$n" ] || continue
+    case "$CORE$BUILTIN$SKILLREF" in *" $n "*) continue ;; esac
+    case "$f" in commands/ui-*|*ui-builder*|*ui-style-compliance*) case "$UI" in *" $n "*) continue ;; esac ;; esac
+    line="$(sed -n "${no}p" "$f")"
+    if [ -f "commands/$n.md" ]; then
+        case "$f" in commands/$n.md) continue ;; esac
+        case "$line" in *"blackcat --"*|*strict*) continue ;; esac
+        bad "$f:$no names /$n, which not every project has (say how to get it on that line)"
+    else
+        case " pricing x bin blackcat video mcp " in *" $n "*) continue ;; esac
+        bad "$f:$no names /$n, which does not exist"
+    fi
+done <<LIST
+$REFS
+LIST
+
 echo "[ui-library] catalog vs style folders"
 if [ -d ui-library ]; then
     styles=0

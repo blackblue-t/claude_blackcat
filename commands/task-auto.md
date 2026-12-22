@@ -1,5 +1,6 @@
 ---
 description: 無人值守做「一個」WBS 任務：自己選任務、寫計畫、實作、驗證、審查、提交，最後回報狀態碼。給 bcd --loop 在全新 session 裡呼叫用，不是給人手動打的（手動請用 /task-next）。
+disable-model-invocation: true
 ---
 <!-- 不設 model:：由 bcd --loop 的 --model 決定（預設 opus）。 -->
 
@@ -17,6 +18,9 @@ description: 無人值守做「一個」WBS 任務：自己選任務、寫計畫
 | `COMPLETE` | WBS 沒有可做的任務了 |
 | `BLOCKED <編號> <一句原因>` | 做不下去，迴圈停下等人處理 |
 | `NEEDS_HUMAN <編號> <一句原因>` | 關鍵等級的任務，計畫要人確認，迴圈停下 |
+
+寫完檔後，**最後一則回覆的最後一行**再印一次同樣的內容，前面加 `LOOP-STATUS: `（例如
+`LOOP-STATUS: DONE 2.3`）。檔案寫不進去時（權限），迴圈會改讀這一行。
 
 ## 步驟
 

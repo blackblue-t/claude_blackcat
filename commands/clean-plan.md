@@ -1,9 +1,10 @@
 ---
 description: 工作區整理：把完成的計畫/任務整包歸檔、揪出爛尾的問你要續作還是棄置、清掉孤兒紀錄。.claude/ 堆亂了就跑。
 model: sonnet
+disable-model-invocation: true
 ---
 <!-- 模型路由：目錄整理是機械活，sonnet 就夠。
-     名稱刻意寫全（clean-plan）——與 /plan 差一字母的舊名 /plans 容易打錯。 -->
+     名稱刻意寫全（clean-plan）——與 /plan 差一字母的舊名 plans 容易打錯。 -->
 
 # 工作區整理（/clean-plan）
 
