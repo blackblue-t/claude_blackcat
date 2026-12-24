@@ -1,0 +1,5 @@
+code-reviewer|Expert code review specialist|code-quality-specialist
+doc-updater|Documentation and codemap specialist|documentation-specialist
+e2e-runner|End-to-end testing specialist|e2e-validation-specialist
+security-reviewer|Security vulnerability detection|security-infrastructure-auditor
+tdd-guide|Test-Driven Development specialist|test-automation-engineer

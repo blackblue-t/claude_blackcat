@@ -19,8 +19,7 @@ model: sonnet
 
 從 main/master 出發的真跑會**自動建立整合分支並切換 HEAD**（dry-run 不會，
 只提示）。所以**相對於 main，順序是 review → merge**——`--merge` 合的只是
-中繼站。跟使用者說明狀態時務必講清楚這兩層。合併沒有獨立的 `/merge`？有——
-它就是本指令 `--merge` 的薄包裝。
+中繼站。跟使用者說明狀態時務必講清楚這兩層。
 
 參數直通：`$ARGUMENTS` 原樣傳給 `blackcat-dispatch`
 （例：`/dispatch --dry-run`、`/dispatch --max 3`、`/dispatch --merge`、
@@ -53,13 +52,43 @@ model: sonnet
 3. **報告**：
    - 執行完成：整理每個任務 done/FAIL；FAIL 的把
      `.claude/dispatch-logs/<slug>.log` 的關鍵錯誤摘出來（不要整份貼）。
+   - 各任務只跑自己的相關測試，全部測試在 `/commit` 合併回主分支前跑一次，不要每個任務各跑一次。
    - 合併完成：提醒「開**新** session 跑 /review-code，然後 /commit」。
      不要在本 session 直接接著 review——跨 session 審查是流程的刻意設計。
-   - 合併衝突：dispatcher 會停下。幫使用者看衝突檔案並提出解法，
-     解完 commit 後再跑 `/dispatch --merge` 續行。
+   - 合併衝突：dispatcher 會停下。派 `conflict-resolver` agent 解（它會先讀兩個任務檔，知道各自要做
+     什麼）；它回 `DONE` 就看過它的決定、commit，再跑 `/dispatch --merge` 續行。回 `BLOCKED` 就
+     把取捨拿給使用者選。
+
+## worktree 裡有什麼
+
+- 任務檔：派工前 dispatcher 會把未 commit 的任務檔 commit 到基底分支
+  （從 main 出發時是整合分支，main 不動），worktree 才讀得到。
+- gitignored 檔案（`.env`、`.mcp.json`）：照專案根目錄的 `.worktreeinclude`
+  複製進每個 worktree；沒有這個檔就複製 `.env`、`.env.local`、`.mcp.json`、
+  `.claude/settings.local.json`。這些檔案常含 API key，`--clean` 會連同
+  worktree 一起刪掉，別留著被遺棄的 worktree。
 
 ## 邊界
 
 - 不改任務檔內容（那是 /plan 的產出）；任務不對就回去改計畫重新匯出。
 - 不代替使用者做「要不要執行」的決定；dry-run 確認是必經步驟。
 - 不 push、不動 worktree 內部——一切透過 blackcat-dispatch 操作。
+
+## 連續模式：`bcd --loop`
+
+跟上面的並行派工是兩回事：並行是「同時做好幾個互不相干的任務檔」，連續是「照 WBS 一個接
+一個做」。使用者說「讓它自己一直做」「跑整個里程碑」時用這個。
+
+```bash
+blackcat-dispatch --loop --dry-run       # 預覽
+blackcat-dispatch --loop                 # 最多 5 個任務
+blackcat-dispatch --loop 10 --budget 3   # 最多 10 個，每個任務約 3 美元上限
+```
+
+- 每個任務一個全新的 headless session 跑 `/task-auto`，做完寫狀態到
+  `.claude/dispatch-logs/loop-status`，不是 `DONE` 就停。
+- 在主分支上會自動開 `auto/<時間>` 分支。跑完把結果摘要給使用者：做完幾個、停在哪、
+  新的 commit 清單，以及它印出的合併或丟棄指令。**不要替使用者合併或刪分支。**
+- 停在 `BLOCKED`／`NEEDS_HUMAN` 時，讀 WBS 的風險表和最後一份 log 的結尾，說明原因。
+- 啟動前先確認工作區乾淨、已經 `/sync`。背景執行，定期回報進度。
+

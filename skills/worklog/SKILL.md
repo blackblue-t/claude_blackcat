@@ -6,15 +6,18 @@ description: MUST BE USED whenever writing or modifying code files in this proje
 # Worklog：執行紀錄
 
 執行模型（通常是 Opus）在實作過程中維護 `.claude/worklog.md`，讓後續的
-`/review-code`（Fable）**只需讀這份紀錄和列出檔案的 diff**，不必掃整個
+`/review-code`**只需讀這份紀錄和列出檔案的 diff**，不必掃整個
 專案；`/commit`（Sonnet）也依這份紀錄提交。這是三段模型分工的接力棒。
 
 ## 規則
 
 1. **每完成一個有意義的變更就追加一條**（不是每次存檔都寫；以「一個可驗證的小段落」為單位）。
 2. **只追加、不改寫**歷史條目。
-3. 條目要短——review 靠的是 diff，worklog 只負責「範圍與意圖」。
+3. 條目要短——review 靠的是 diff，worklog 只負責「範圍與意圖」。一條最多 5 行，不貼程式碼、
+   不貼指令的完整輸出（`verify:` 只寫指令和結果摘要，例如「8 passed」）。
 4. 檔案不存在就建立（含 `# Worklog` 標題）。
+5. worklog 只放**還沒提交**的工作。`/commit` 會把它歸檔並清空；超過 150 行還沒提交，
+   代表該審查提交了，提醒使用者跑 `/review-code`，不要繼續往上疊。
 
 ## 條目格式
 
@@ -34,6 +37,8 @@ description: MUST BE USED whenever writing or modifying code files in this proje
 如果你正在 dispatcher 派發的獨立 worktree 裡執行單一任務（dispatch 的
 提示詞會明說），紀錄寫到 `.claude/worklog.d/<任務slug>.md` 而不是
 `worklog.md`——每個任務一份檔案，合併分支時才不會衝突。格式相同。
+最後一行固定寫 `result: <代碼> -- <原因>`（DONE / DONE_WITH_CONCERNS /
+NEEDS_CONTEXT / BLOCKED），dispatcher 靠它判斷任務結果、決定要不要合併。
 
 ## 與 /review-code、/commit 的接力
 

@@ -2,8 +2,9 @@
 
 # claude_blackcat global installer
 #
-# Installs ONLY the global layer: settings.json + statusline-command.sh,
-# plus the "blackcat" / "cat" project-installer shims.
+# Installs ONLY the global layer: settings.json + statusline-command.sh +
+# notes-style.md (how Claude writes notes) + naming-style.md (how Claude
+# names files, classes and functions), plus the project-installer shims.
 #
 # Before installing, it cleans up items that OLDER versions of this repo
 # put into ~/.claude (agents, commands, output-styles, rules, hooks, and
@@ -11,8 +12,9 @@
 # Everything removed is backed up to ~/.claude/backups/<timestamp>/ first.
 #
 # It NEVER touches: credentials, projects/, todos/, history, plugins,
-# settings.local.json, .mcp.json, CLAUDE.md, or any skill not shipped
-# by this repo.
+# settings.local.json, .mcp.json, or any skill not shipped by this repo.
+# CLAUDE.md only gets one marked import block appended; nothing else in
+# it is changed.
 #
 # Usage: bash install.sh [--copy]
 #   --copy: copy files instead of symlinking (Windows uses copy mode
@@ -119,6 +121,52 @@ install_file() {
 
 install_file "$GLOBAL_SRC/settings.json" "$CLAUDE_DIR/settings.json" "settings.json"
 install_file "$GLOBAL_SRC/statusline-command.sh" "$CLAUDE_DIR/statusline-command.sh" "statusline-command.sh"
+install_file "$GLOBAL_SRC/notes-style.md" "$CLAUDE_DIR/notes-style.md" "notes-style.md"
+install_file "$GLOBAL_SRC/naming-style.md" "$CLAUDE_DIR/naming-style.md" "naming-style.md"
+
+# UI style library (104 reference design systems). One global copy that
+# /ui-style reads from; it copies only the chosen style into a project.
+# Fully managed by this repo, so it is replaced without a backup.
+if [ -d "$SCRIPT_DIR/ui-library" ]; then
+    rm -rf "$CLAUDE_DIR/ui-library"
+    if [ "$MODE" = "symlink" ]; then
+        ln -s "$SCRIPT_DIR/ui-library" "$CLAUDE_DIR/ui-library"
+        echo "  [link] ui-library ($(ls -d "$SCRIPT_DIR"/ui-library/*/ | grep -vc "/_") styles)"
+    else
+        cp -r "$SCRIPT_DIR/ui-library" "$CLAUDE_DIR/ui-library"
+        echo "  [copy] ui-library ($(ls -d "$SCRIPT_DIR"/ui-library/*/ | grep -vc "/_") styles)"
+    fi
+fi
+
+# Where this repo lives, so commands such as /ui-add can write back into
+# it (ui-library/ is the source; ~/.claude/ui-library is only a copy on
+# Windows). Mixed-style path on Windows so both bash and Windows tools work.
+REPO_PATH="$SCRIPT_DIR"
+command -v cygpath >/dev/null 2>&1 && REPO_PATH="$(cygpath -m "$SCRIPT_DIR")"
+printf '%s\n' "$REPO_PATH" > "$CLAUDE_DIR/blackcat-repo"
+echo "  [ok] blackcat-repo -> $REPO_PATH"
+
+# Rules only reach the model through a CLAUDE.md import, and a skill's
+# auto-trigger is not reliable enough for a rule that applies to every note.
+# Append a marked import block to the global CLAUDE.md; existing content
+# is left untouched and re-runs never duplicate the block.
+GLOBAL_MD="$CLAUDE_DIR/CLAUDE.md"
+add_import() { # $1=rule name (file ~/.claude/<name>.md)
+    local mark="<!-- blackcat:$1 -->"
+    if [ -f "$GLOBAL_MD" ] && grep -qF "$mark" "$GLOBAL_MD"; then
+        echo "  [keep] CLAUDE.md import for $1 (already present)"
+        return
+    fi
+    {
+        [ -s "$GLOBAL_MD" ] && echo ""
+        echo "$mark"
+        echo "@~/.claude/$1.md"
+        echo "<!-- /blackcat:$1 -->"
+    } >> "$GLOBAL_MD"
+    echo "  [add] CLAUDE.md import for $1"
+}
+add_import notes-style
+add_import naming-style
 
 echo ""
 echo "[3/3] Creating project-installer command..."
