@@ -66,6 +66,8 @@ staging、commit message、合併回主分支（並行路線）、歸檔——�
 
 6. **合併回主分支**（在整合分支或 feature 分支上時）：
    - 確認主分支名（`main` 或 `master`，看 `git branch`）。
+   - **全部測試關卡**：主分支有這個分支沒有的提交，就先把它合進來。再照 `verify.md` 跑 `full`；
+     `bash .claude/hooks/test-state.sh check full` 印 `fresh` 就不用跑。**紅的不合併**，照 `verify.md` 處理。
    - `git switch <主分支>` → `git merge --no-ff <整合分支>`
      （--no-ff 保留「這批工作是一個整體」的歷史）。
    - 合併訊息引用計畫標題。衝突理論上不會有（整合分支從主分支出發），
@@ -75,6 +77,9 @@ staging、commit message、合併回主分支（並行路線）、歸檔——�
 7. **同步與推送**（有遠端時）：照 `sync.md` 做。
    - 先 `git fetch`：遠端有新提交就照 `sync.md` 步驟 2 拉下來（本地提交還沒推過用
      rebase），衝突照 `sync.md`「衝突時」處理。
+   - **要推之前**先過同一個全部測試關卡（`check full`，`stale` 才跑）。步驟 6 剛跑過而程式碼沒變的會直接是
+     `fresh`。紅的不推。只改文件或樣式文案的提交不用跑。
    - 再看 `.claude/blackcat.conf` 的 `PUSH`：`ask`（預設）問一句「要推上遠端嗎？」；
      `auto` 直接推；`never` 只提醒有幾個提交還沒推。
    - 不用 `--force`。
+   - 沒有遠端，或這次不推：不跑全部，把 `check full` 印的「幾個檔還沒跑過全部測試」告訴使用者一句。

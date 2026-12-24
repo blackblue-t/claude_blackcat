@@ -1,21 +1,32 @@
 # Testing Requirements
 
-## Minimum Test Coverage: 80%
+## What to Test
 
-Test Types (ALL required):
-1. **Unit Tests** - Individual functions, utilities, components
-2. **Integration Tests** - API endpoints, database operations
-3. **E2E Tests** - Critical user flows (framework chosen per language)
+| Code | Test |
+|---|---|
+| Calculation, parsing, decisions, permissions, money | Unit tests, written first, every branch and error path |
+| API endpoints, database, external services | Integration tests |
+| Critical user flows (login, checkout) | E2E |
+| Config, getters, pass-through functions, screen layout | None (check screens by screenshot) |
+
+No project-wide coverage target; if the project's CI has one, follow it.
+
+## How Much to Run
+
+- While coding: only the test file being worked on
+- Before review: tests related to the changed files
+- Before merging to the main branch (or pushing it): the full suite, once
+- Full suite right away: dependencies, build/test config, schema or migrations, shared fixtures, or no related test found
 
 ## Test-Driven Development
 
-MANDATORY workflow:
+For the first row above:
 1. Write test first (RED)
 2. Run test - it should FAIL
 3. Write minimal implementation (GREEN)
 4. Run test - it should PASS
 5. Refactor (IMPROVE)
-6. Verify coverage (80%+)
+6. Check for untested branches
 
 ## Troubleshooting Test Failures
 

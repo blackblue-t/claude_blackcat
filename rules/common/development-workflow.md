@@ -24,7 +24,7 @@ The Feature Implementation Workflow describes the development pipeline: research
    - Write tests first (RED)
    - Implement to pass tests (GREEN)
    - Refactor (IMPROVE)
-   - Verify 80%+ coverage
+   - Run related tests only; the full suite runs before merging
 
 3. **Code Review**
    - Run `/review-code` in a fresh session

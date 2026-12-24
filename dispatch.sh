@@ -460,7 +460,7 @@ Rules:
 0. Follow this project's installed skills and coding rules (.claude/skills/, CLAUDE.md imports) -- e.g. if tdd-workflow is installed, work test-first.
 1. Only modify files listed in the task's 'files:' line, plus the task file itself and .claude/worklog.d/.
 2. Record your work in .claude/worklog.d/$1.md (sections: files / did / why / verify), creating the directory if needed.
-3. Run the verification steps listed in the task and record real results.
+3. Run the verification steps listed in the task and record real results. Run only tests related to your files; the full suite runs once after merging.
 4. Change 'status: pending' to 'status: done' in .claude/tasks/$1.md when (and only when) verification passes.
 5. git add your changed files and git commit on this branch with a conventional message. Do NOT push. Do NOT merge. Do NOT switch branches.
 6. Your LAST action: add one line to .claude/worklog.d/$1.md, exactly 'result: <CODE> -- <one-sentence reason>', CODE being one of:

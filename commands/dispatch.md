@@ -52,6 +52,7 @@ model: sonnet
 3. **報告**：
    - 執行完成：整理每個任務 done/FAIL；FAIL 的把
      `.claude/dispatch-logs/<slug>.log` 的關鍵錯誤摘出來（不要整份貼）。
+   - 各任務只跑自己的相關測試，全部測試在 `/commit` 合併回主分支前跑一次，不要每個任務各跑一次。
    - 合併完成：提醒「開**新** session 跑 /review-code，然後 /commit」。
      不要在本 session 直接接著 review——跨 session 審查是流程的刻意設計。
    - 合併衝突：dispatcher 會停下。派 `conflict-resolver` agent 解（它會先讀兩個任務檔，知道各自要做

@@ -6,7 +6,8 @@ description: 把「不准這樣寫」變成會自動擋下來的檢查。使用�
 
 # 建立專案規則（/lint-rule）
 
-用法：`/lint-rule Controller 不准直接查資料庫`、`/lint-rule`（自己找常犯的錯）、`/lint-rule list`。
+用法：`/lint-rule Controller 不准直接查資料庫`、`/lint-rule`（自己找常犯的錯）、`/lint-rule list`、
+`/lint-rule setup`（裝基本組，見最後一節）。
 
 寫在文件裡的規則，Claude 可能漏看；會讓檢查變紅的規則，漏不掉。所以能擋的就不要只寫字。
 
@@ -57,3 +58,28 @@ description: 把「不准這樣寫」變成會自動擋下來的檢查。使用�
 
 - 這條規則如果原本寫在 CLAUDE.md 或 `.claude/learned/`，**刪掉那段文字**，不要兩邊都留。
 - 回報：規則代號、選了第幾順位和為什麼不選更前面的、證明的輸出、現有違規數。
+
+## `setup`：基本組
+
+兩層一起用，不重複：**現成 linter** 抓語言本身的錯，**專案規則**抓這個專案的規矩。
+
+1. 看專案用什麼語言、已經裝了什麼。已有 linter 就用它的設定，只補缺的；不換工具。
+2. 照表提議，使用者同意才裝（會動到專案設定）。套件管理器照 `package-manager` skill：
+
+   | 語言 | 基本組 | 管誰能引用誰 |
+   |:--|:--|:--|
+   | JavaScript／TypeScript | ESLint 的 `js.configs.recommended`＋`tseslint.configs.recommended`；React 加 `eslint-plugin-react-hooks`；Next.js 用 `eslint-config-next`；TypeScript 開 `strict` | dependency-cruiser |
+   | Python | Ruff，`select = ["E", "F", "UP", "B", "SIM", "I"]`；排版交給 `ruff format`，並忽略 `E501` | import-linter |
+   | Java | Error Prone 預設規則 | ArchUnit |
+   | Go | golangci-lint 預設規則 | 內建的 `internal/` 資料夾 |
+   | Rust | `cargo clippy --all-targets -- -D warnings` | 拆 crate |
+   | C# | .NET 內建分析器，`AnalysisLevel` 設 `latest-recommended` | ArchUnitNET |
+
+   從官方推薦組開始，不要一次全開；排版交給格式化工具，不要用 lint 管。「管誰能引用誰」等真的亂了再裝。
+3. **舊程式一裝就幾百個錯**：先只跑不改，回報各規則有幾個。能自動修的分開提交；其餘用工具的「先記下現有的、
+   只擋新的」功能（ESLint `--suppress-all`、golangci-lint `--new-from-merge-base`、Ruff `--add-noqa`），
+   或先關掉那條規則。不要混進功能的提交。
+4. 專案規則：`.claude/lint/rules.conf` 沒有 `[no-only-test]`、`[no-debug-stop]`、`[no-blind-suppress]`、
+   `[no-empty-catch]`、`[no-secret]` 的，照步驟 3、4 的方式補上（擋 `.only`、中斷點、不寫規則名就關檢查、
+   空的 catch、金鑰）。新裝的專案已經內建。
+5. 確認 `/verify` 的 lint 會跑到它：寫進 `package.json` 的 `scripts` 或專案慣用的地方。

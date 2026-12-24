@@ -12,9 +12,10 @@ model: haiku
 1. 派你來的訊息有指定指令就照跑；沒有就從 `package.json`、`pyproject.toml`、`pom.xml`、
    `build.gradle`、`Cargo.toml`、`go.mod`、`Makefile`、CLAUDE.md 找。有
    `.claude/package-manager.json` 時照它指定的套件管理器。
-2. 依序：建置 → 型別 → lint → 測試。有 `.claude/hooks/project-lint.sh` 時，lint 那項也跑
+2. 測試範圍照派你來的訊息：指定了測試檔或指令就只跑那些；沒說就跑全部。
+3. 依序：建置 → 型別 → lint → 測試。有 `.claude/hooks/project-lint.sh` 時，lint 那項也跑
    `bash .claude/hooks/project-lint.sh`。建置失敗就不往下跑，其餘標「沒跑」。
-3. **紅綠只看結束碼（exit code）**，每個指令跑完都印出來：`<指令>; echo "exit=$?"`。後面不要
+4. **紅綠只看結束碼（exit code）**，每個指令跑完都印出來：`<指令>; echo "exit=$?"`。後面不要
    接 `| tail` 之類的管線，那會蓋掉結束碼；輸出太長就先導到 `mktemp` 的暫存檔再看。
 
 ## 回報格式（30 行以內）
@@ -24,7 +25,7 @@ model: haiku
 - 建置   npm run build   exit=0
 - 型別   npx tsc --noEmit   exit=2   3 個錯誤
 - lint   沒跑（專案沒設定）
-- 測試   npm test   exit=1   128 過、2 失敗
+- 測試（全部）   npm test   exit=1   128 過、2 失敗
 失敗重點：
 - src/cart.ts:31  TS2322 Type 'string' is not assignable to type 'number'
 - cart.test.ts「折扣後總價」  Expected 90, received 100

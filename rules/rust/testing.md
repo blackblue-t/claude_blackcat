@@ -128,14 +128,14 @@ Use descriptive names that explain the scenario:
 
 ## Coverage
 
-- Target 80%+ line coverage
+- No fixed target (see common/testing.md)
 - Use **cargo-llvm-cov** for coverage reporting
 - Focus on business logic — exclude generated code and FFI bindings
 
 ```bash
 cargo llvm-cov                       # Summary
 cargo llvm-cov --html                # HTML report
-cargo llvm-cov --fail-under-lines 80 # Fail if below threshold
+cargo llvm-cov -p my_crate           # One crate only
 ```
 
 ## Testing Commands

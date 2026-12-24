@@ -6,7 +6,7 @@ origin: ECC
 
 # Test-Driven Development Workflow
 
-This skill ensures all code development follows TDD principles with comprehensive test coverage.
+This skill ensures risky code is written test-first, and that the suite stays small and fast.
 
 ## When to Activate
 
@@ -21,11 +21,17 @@ This skill ensures all code development follows TDD principles with comprehensiv
 ### 1. Tests BEFORE Code
 ALWAYS write tests first, then implement code to make tests pass.
 
-### 2. Coverage Requirements
-- Minimum 80% coverage (unit + integration + E2E)
-- All edge cases covered
-- Error scenarios tested
-- Boundary conditions verified
+### 2. What Needs a Test
+- Calculation, parsing, decisions, permissions, money: test first, every branch and error path
+- API / database / external service wiring: integration test after it works, not mock-only unit tests
+- Screens: check a screenshot; E2E only for critical flows
+- Config, getters, pass-through functions: no test
+- No project-wide coverage target. If the project's own CI has one, follow it
+
+### 2b. How Much to Run
+- Each RED/GREEN round: only the test file being worked on
+- Task done: only related tests. The full suite runs once, before merging
+- `.claude/commands/verify.md` is the single source for this
 
 ### 3. Test Types
 
@@ -83,8 +89,8 @@ describe('Semantic Search', () => {
 
 ### Step 3: Run Tests (They Should Fail)
 ```bash
-npm test
-# Tests should fail - we haven't implemented yet
+npx vitest run src/search.test.ts   # only this file
+# Should fail - we haven't implemented yet
 ```
 
 ### Step 4: Implement Code
@@ -99,8 +105,8 @@ export async function searchMarkets(query: string) {
 
 ### Step 5: Run Tests Again
 ```bash
-npm test
-# Tests should now pass
+npx vitest run src/search.test.ts
+# Should now pass
 ```
 
 ### Step 6: Refactor
@@ -110,11 +116,8 @@ Improve code quality while keeping tests green:
 - Optimize performance
 - Enhance readability
 
-### Step 7: Verify Coverage
-```bash
-npm run test:coverage
-# Verify 80%+ coverage achieved
-```
+### Step 7: Look for Gaps
+Check the changed files only: is any branch or error path that can go wrong still untested?
 
 ## Testing Patterns
 
@@ -289,29 +292,6 @@ jest.mock('@/lib/openai', () => ({
 }))
 ```
 
-## Test Coverage Verification
-
-### Run Coverage Report
-```bash
-npm run test:coverage
-```
-
-### Coverage Thresholds
-```json
-{
-  "jest": {
-    "coverageThresholds": {
-      "global": {
-        "branches": 80,
-        "functions": 80,
-        "lines": 80,
-        "statements": 80
-      }
-    }
-  }
-}
-```
-
 ## Common Testing Mistakes to Avoid
 
 ### ❌ WRONG: Testing Implementation Details
@@ -370,8 +350,8 @@ npm test -- --watch
 
 ### Pre-Commit Hook
 ```bash
-# Runs before every commit
-npm test && npm run lint
+# Runs before every commit: related tests only
+npx vitest related --run $(git diff --cached --name-only) && npm run lint
 ```
 
 ### CI/CD Integration
@@ -394,11 +374,11 @@ npm test && npm run lint
 7. **Test Error Paths** - Not just happy paths
 8. **Keep Tests Fast** - Unit tests < 50ms each
 9. **Clean Up After Tests** - No side effects
-10. **Review Coverage Reports** - Identify gaps
+10. **Delete Duplicates** - Two tests for one behavior: keep the one closest to the user
 
 ## Success Metrics
 
-- 80%+ code coverage achieved
+- Every branch that can produce a wrong result has a test
 - All tests passing (green)
 - No skipped or disabled tests
 - Fast test execution (< 30s for unit tests)
@@ -407,7 +387,7 @@ npm test && npm run lint
 
 ## Test Quality Rules (anti-brittle, anti-bloat)
 
-Coverage is a floor, not a goal -- bad tests are worse than no tests.
+Bad tests are worse than no tests.
 
 1. **Test behavior, not presentation.** NEVER assert on user-facing copy
    (display text, labels, marketing strings): copy edits must not break

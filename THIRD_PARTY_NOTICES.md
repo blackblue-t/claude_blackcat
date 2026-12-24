@@ -6,7 +6,7 @@
 
 來源：https://github.com/bheadwei/claude-GUNDAM-zh-tw
 
-移植並改寫的部分：`skills/ui-style-compliance/`、`ui-library/`（目錄與整理）、`agents/ui-builder.md` 的截圖驗收與狀態碼、角色 agent（`agents/` 的 architect、build-error-resolver、code-quality-specialist、conflict-resolver、deployment-expert、documentation-specialist、e2e-validation-specialist、planner、refactor-cleaner、security-infrastructure-auditor、skill-curator、test-automation-engineer，以及 bug-investigator 的部分作法）、`skills/wbs/`、`skills/package-manager/`、`commands/task-*.md`、`commands/pm-choose.md`、`commands/time-log.md`、`output-styles/terse.md`、`output-styles/plain-language.md`、`skills/writing-extensions/`、`skills/doc-writing/`（文件分工、範本集中、編號情境的作法）、`project-hooks/pitfall-gate.sh` 的設計概念。
+移植並改寫的部分：`skills/ui-style-compliance/`、`ui-library/`（目錄與整理）、`commands/verify.md` 的測試分層與 `commands/tdd.md` 的「要寫哪些測試」（testing-standards、tdd-workflow）、`agents/ui-builder.md` 的截圖驗收與狀態碼、角色 agent（`agents/` 的 architect、build-error-resolver、code-quality-specialist、conflict-resolver、deployment-expert、documentation-specialist、e2e-validation-specialist、planner、refactor-cleaner、security-infrastructure-auditor、skill-curator、test-automation-engineer，以及 bug-investigator 的部分作法）、`skills/wbs/`、`skills/package-manager/`、`commands/task-*.md`、`commands/pm-choose.md`、`commands/time-log.md`、`output-styles/terse.md`、`output-styles/plain-language.md`、`skills/writing-extensions/`、`skills/doc-writing/`（文件分工、範本集中、編號情境的作法）、`project-hooks/pitfall-gate.sh` 的設計概念。
 
 ```
 MIT License

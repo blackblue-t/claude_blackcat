@@ -75,7 +75,7 @@ blackcat --skills django-tdd --agents python-reviewer   :: 手動指定
 | `--strict` | 正式產品、多人協作 | tdd-workflow、verification-loop、worklog、session-etiquette、wbs、package-manager、doc-writing | lean 全部 + /tdd |
 | `--writing`（疊加） | 會產出對外文字的專案 | speak-human-tw、humanizer | — |
 
-> lean 和 strict **刻意互斥**：ponytail 的「測試留最小 check」和 tdd-workflow 的「強制 80% 覆蓋率」觸發條件相同、指令互相矛盾，同裝會讓行為不可預測。要混用請自行 `--skills` 指定。`--writing` 則跟兩者都不衝突（不同場域）。
+> lean 和 strict **刻意互斥**：ponytail 的「測試留最小 check」和 tdd-workflow 的「先寫測試、每個分支都要測」觸發條件相同、指令互相矛盾，同裝會讓行為不可預測。要混用請自行 `--skills` 指定。`--writing` 則跟兩者都不衝突（不同場域）。
 >
 > **切換 preset**：直接在專案裡跑另一個 preset 即可——安裝器會偵測衝突並詢問「Switch to strict? [y/N]」，`y` 就把舊 preset 的 skills 移到 `.claude/backups/preset-switch-<時間戳>/` 再裝新的（留下的舊指令檔如 /tdd 無害，只有被呼叫才作用）。非互動環境只警告不動手。
 
@@ -201,6 +201,18 @@ user check：git log 確認、push 由你決定 → /dispatch --clean 收 worktr
 
 **`/verify` vs `/review-code`**（最容易搞混的一對）：verify 問「**跑得起來嗎**」——跑 build/type/lint/test 看紅綠，機械活、用 sonnet、隨時可跑；review-code 問「**寫得對嗎**」——讀 diff 找工具報不出的錯（邏輯漏洞、安全、爛測試），用 opus、一段工作完成才跑。兩者是**門檻與判斷**的關係：`/review-code` 第 0 步會自己先跑機器檢查，**紅的就停下不審**（建置壞掉的程式碼不值得花貴模型逐行看）。所以你平常不必特地跑 `/verify`，它是給「我只想知道現在有沒有壞」的時刻用的。
 
+**測試跑多少**（規則的唯一來源是 `commands/verify.md`）：
+
+| 時機 | 跑什麼 |
+|:--|:--|
+| 寫的時候 | 正在改的那一兩個測試檔 |
+| 審查前、審查後修正 | 相關測試（含碰到的整合測試） |
+| 關鍵任務審查前、合併回 main 前、在 main 上推送前 | 全部 |
+
+- 改到套件、設定、資料庫結構、共用假資料，或找不到相關測試時，直接跑全部；全部一分鐘內跑得完的專案也是。
+- **同一份程式碼不會測兩次**：`.claude/hooks/test-state.sh` 記住哪一份程式碼測過是綠的，換 session、提交、合併後只要內容沒變就沿用。紀錄存在本機的 git ref，不會多出檔案，也不會推上去。
+- 不設整個專案的覆蓋率門檻，只要求會算錯、會判斷錯的地方有測試。專案自己的 CI 有門檻就照專案的。
+
 ### 多 session 分工：`/session`
 
 同一個專案開多個 Claude session 時，用 `.claude/session-board.md` 這份**檔案看板**協調誰負責什麼：
@@ -314,6 +326,7 @@ bcd --clean         # 移除 worktree、刪已合併分支
 /lint-rule list       看有哪些規則、各有幾處違規
 ```
 
+- **基本組**：新裝的專案內建五條（擋 `.only`、中斷點、不寫規則名就關檢查、空的 catch、金鑰）。舊專案打 `/lint-rule setup` 補上，它也會依語言建議現成 linter：JS／TS 用 ESLint 加 typescript-eslint 推薦組、Python 用 Ruff、Java 用 Error Prone、Go 用 golangci-lint、Rust 用 Clippy、C# 用內建分析器。你同意才裝。
 - 規則寫在 `.claude/lint/rules.conf`（進 git），每條寫 `ban:`（不准出現）或 `once:`（全專案只准定義一次）、適用檔案、為什麼、該改用什麼。
 - **什麼時候檢查**：Claude 每次改完檔案立刻檢查剛改的那幾行，違規就要它改掉；`/verify`、`/review-code` 再檢查整次變更。只看新寫的行，舊程式不會卡住工作；要看全部跑 `bash .claude/hooks/project-lint.sh --all`。
 - 每條規則建立時都要先證明它真的抓得到。單行例外寫 `lint-ok: 規則代號 原因`，要你同意；`/review-code` 會檢查有沒有人偷改規則或加例外。
@@ -368,7 +381,7 @@ bcd --clean         # 移除 worktree、刪已合併分支
 研究 → /plan（確認後存檔）→ 實作 → /verify → /save-session
                               │
               lean:  ponytail 階梯（能不寫就不寫）
-              strict: /tdd 紅綠重構（80%+ 覆蓋）
+              strict: /tdd 紅綠重構（每輪只跑正在改的測試）
 ```
 
 ### 各階段做什麼
@@ -434,7 +447,7 @@ bcd --clean         # 移除 worktree、刪已合併分支
 
 | Skill | 觸發 | 功能 |
 |:--|:--|:--|
-| **tdd-workflow** | 寫新功能、修 bug、重構時 | 強制先測試後實作，RED→GREEN→REFACTOR，80%+ 覆蓋率（關鍵邏輯 100%） |
+| **tdd-workflow** | 寫新功能、修 bug、重構時 | 強制先測試後實作，RED→GREEN→REFACTOR，會算錯、會判斷錯的地方每個分支都要測 |
 | **verification-loop** | 要求驗證、完成階段時 | 建置+型別+lint+測試+安全的完整驗證迴圈 |
 | **strategic-compact** | context 快滿時 | 建議在邏輯段落手動 compact，而非任意時點自動壓縮 |
 
@@ -459,7 +472,7 @@ bcd --clean         # 移除 worktree、刪已合併分支
 |:--|:--|
 | `/plan` | 規劃並持久化（見上）。`--adhoc` 建立不綁任務的臨時計畫 |
 | `/tdd` | 讀取 active 計畫接續 TDD；無計畫且任務不小（≥2 檔或 ≥1h）會建議先 `/plan` |
-| `/verify` | 全面驗證。參數：`quick`（建置+型別）/ `full`（預設）/ `pre-commit` / `pre-pr` |
+| `/verify` | 機器檢查。參數：`quick`（建置+型別）/ `changed`（預設，測試只跑相關的）/ `full`（跑全部測試）/ `pre-pr` / `slow`（找出測試為什麼慢、為什麼一改就壞一堆） |
 | `/review-code` | 一般任務的審查（opus）：內建 code-review＋規格收斂、文件債、命名、測試品質；跟 `/ponytail-review` 互補 |
 | `/debug` | 修 bug：先重現 → 用證據找原因 → 先寫會失敗的測試 → 改最小的地方 → 用原本的步驟確認 |
 | `/doc` | 寫會議紀錄、需求確認書、規格書、設計書並產 Word，見「專案文件」 |
@@ -606,6 +619,7 @@ Select common rules (Enter for all, n for none, numbers to pick): 2 9
 
 | 版本 | 日期 | 內容 |
 |:--|:--|:--|
+| **v26.12.6** | 2026-12-24 | **測試分層**：小改只跑相關測試，全部測試留到合併或推送前跑一次，同一份程式碼測過就不重跑（`test-state.sh`）；拿掉 80% 覆蓋率要求，改成依風險決定寫不寫；`/verify slow` 找出慢的、重複的、一改就壞的測試。**lint 基本組**：新專案內建五條通用規則，`/lint-rule setup` 依語言建議現成 linter |
 | **v26.12.5** | 2026-12-22 | **入口只剩 `/go`**：不加字接著做或拿下一個 WBS 任務；加需求自己分成修 bug、小改、一個功能、一批功能、只記進 WBS。新功能會連同 WBS 那一列一起給你確認，不再漏記。WORKFLOW.md 開頭改成一個入口 |
 | **v26.12.4** | 2026-12-22 | **Agent**：移植 claude-GUNDAM-zh-tw 的角色 agent 並改成中文與本 repo 的路徑；七個隨 preset 安裝並接進指令，八個用 `blackcat --team` 加裝；舊的英文版 code-reviewer、doc-updater、e2e-runner、security-reviewer、tdd-guide 由新的取代，舊專案自動換掉（舊檔在 backups）。**修 bug**：新增 `/debug`，bug-investigator 加上對半切、可推翻的假設、證實機制（參考 pstack 與 GUNDAM）。**WBS**：進度與下一個任務改由 `wbs.sh` 計算並檢查格式；新增「模組」欄、任務名稱寫法。**前端**：同步反 AI 感新規則（字重最多 600、動手前先確認方向）、新增效果庫 `effects.md` 與 `unslop` skill |
 | **v26.12.3** | 2026-12-22 | **模型**：全面不用 Fable，思考與審查用 opus、收尾用 sonnet；拿掉 `max` 設定；舊專案自動改。**文件**：新增 `/doc` 與 doc-writing skill（四份範本、寫作規則、md 轉 Word）；/spec 場景加編號，並先讀 `docs/` 的規格書 |

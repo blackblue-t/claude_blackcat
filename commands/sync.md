@@ -41,7 +41,7 @@ git rev-list --left-right --count @{u}...HEAD          # 左＝落後幾個、�
 主張拿給使用者選。
 
 1. 列出衝突的檔案，每個檔案用一句話說明兩邊各改了什麼。
-2. 兩邊改的是不同的東西 → 兩邊都保留，解完跑專案的測試。
+2. 兩邊改的是不同的東西 → 兩邊都保留，解完跑相關測試（照 `verify.md`）。
 3. 兩邊改的是同一段邏輯、保留一邊會丟掉另一邊的行為 → **停下問使用者**，不要猜。
 4. 解完 `git add` 後 `git rebase --continue`（或 `git commit`）。想放棄就
    `git rebase --abort`／`git merge --abort`，回到同步前的狀態。

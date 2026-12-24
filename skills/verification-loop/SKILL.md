@@ -49,19 +49,16 @@ ruff check . 2>&1 | head -30
 ```
 
 ### Phase 4: Test Suite
-```bash
-# Run tests with coverage
-npm run test -- --coverage 2>&1 | tail -50
-
-# Check coverage threshold
-# Target: 80% minimum
-```
+Run only the tests related to the change; the full suite runs once, before
+merging or pushing. `.claude/commands/verify.md` says how to pick them, when the
+full suite is needed, and how to skip a run already green on the same code
+(`bash .claude/hooks/test-state.sh check changed`).
 
 Report:
 - Total tests: X
 - Passed: X
 - Failed: X
-- Coverage: X%
+- Scope: related / full / reused
 
 ### Phase 5: Security Scan
 ```bash
@@ -96,7 +93,7 @@ VERIFICATION REPORT
 Build:     [PASS/FAIL]
 Types:     [PASS/FAIL] (X errors)
 Lint:      [PASS/FAIL] (X warnings)
-Tests:     [PASS/FAIL] (X/Y passed, Z% coverage)
+Tests:     [PASS/FAIL] (X/Y passed, related or full)
 Security:  [PASS/FAIL] (X issues)
 Diff:      [X files changed]
 
@@ -109,7 +106,7 @@ Issues to Fix:
 
 ## Continuous Mode
 
-For long sessions, run verification every 15 minutes or after major changes:
+For long sessions, run verification at natural checkpoints:
 
 ```markdown
 Set a mental checkpoint:

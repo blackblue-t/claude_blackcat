@@ -1248,6 +1248,12 @@ if [ -f "$DEST/commands/go.md" ] || [ -f "$DEST/commands/task-next.md" ]; then
         cp "$SCRIPT_DIR/project-hooks/project-lint.sh" "$DEST/hooks/project-lint.sh"
         echo "[new] hooks/project-lint.sh"
     fi
+    # Test record: lets a session see that this exact code was already tested.
+    # Not meant to be customized, so it is always kept current.
+    if ! cmp -s "$SCRIPT_DIR/project-hooks/test-state.sh" "$DEST/hooks/test-state.sh"; then
+        cp "$SCRIPT_DIR/project-hooks/test-state.sh" "$DEST/hooks/test-state.sh"
+        echo "[new] hooks/test-state.sh"
+    fi
     [ -f "$DEST/lint/rules.conf" ] || cp "$SCRIPT_DIR/templates/lint/rules.conf" "$DEST/lint/rules.conf"
     register_hook PostToolUse "Write|Edit|MultiEdit" 'bash "$CLAUDE_PROJECT_DIR/.claude/hooks/project-lint.sh" --hook'
 fi

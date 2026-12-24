@@ -23,14 +23,13 @@ model: opus
 
 ### 0. 機器檢查門檻（先跑，紅了就別審）
 
-跑專案的 build / type / lint / test（等同 `/verify` 的檢查）。有 `check-runner` agent 就派它跑，
+照 `verify.md` 的 `changed` 跑（從 `/review-deep` 來的用 `full`）：測試先查紀錄，這份程式碼已經綠過就不重跑。有 `check-runner` agent 就派它跑，
 只收結果；它回報的結束碼（exit）不是 0 就算紅。專案規則也算在內：
 `bash .claude/hooks/project-lint.sh`（有這個檔才跑）。
 
 - **紅的** → 停下，回報失敗內容，**不進入審查**——建置壞掉的程式碼
   不值得花貴模型逐行看，先修好再回來。
 - **綠的** → 記下結果（審查結論裡要附），進入下一步。
-- 剛剛才跑過 `/verify` 且之後沒有新變更 → 直接沿用那次結果，不重跑。
 
 ### 1. 決定審查範圍
 
@@ -71,7 +70,7 @@ model: opus
 
 - **驗證缺口**：worklog 標了 `verify: 未驗證` 的條目，指出該補什麼驗證。
 - **測試品質**：拿 UI 文案當斷言（改文字就紅）、快照全包、為覆蓋率湊數
-  的測試。標 `[fix]`，要求改用 role / data-testid 與行為斷言，或刪掉湊數的。
+  的測試、跟既有測試重複的。標 `[fix]`，要求改用 role / data-testid 與行為斷言，或刪掉湊數的。
 - **規格收斂**：`docs/` 的規格書或 `.claude/plans/` 有本次工作的 spec、requirements 時，
   拿實作逐條對照，抓三種問題：
   - 漏做：規格寫了、實作沒有
@@ -111,7 +110,7 @@ model: opus
 ```markdown
 ## Review (round N)
 - verdict: pass          # 或 needs-fix / escalate
-- checks: build/type/lint/test 全綠   # 第 0 步的結果
+- checks: build/type/lint 綠；test 相關 32 過   # 第 0 步的結果，寫明相關／全部／沿用
 - scope: <審查了哪些檔案>
 - findings:
   - [fix] <檔案:行> <問題與建議>       # pass 且無發現時寫 none
