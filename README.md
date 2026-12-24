@@ -619,6 +619,7 @@ Select common rules (Enter for all, n for none, numbers to pick): 2 9
 
 | 版本 | 日期 | 內容 |
 |:--|:--|:--|
+| **v26.12.7** | 2026-12-24 | **任務切法**：WBS 照功能切不照技術層切、一次審查看不完就拆、會一起驗收的小項合成一個、共用的基礎可以獨立並排最前；預估改成含確認與驗收的經過時間；`/task-init`、`/task-add` 都照 `wbs` skill 的同一份規則 |
 | **v26.12.6** | 2026-12-24 | **測試分層**：小改只跑相關測試，全部測試留到合併或推送前跑一次，同一份程式碼測過就不重跑（`test-state.sh`）；拿掉 80% 覆蓋率要求，改成依風險決定寫不寫；`/verify slow` 找出慢的、重複的、一改就壞的測試。**lint 基本組**：新專案內建五條通用規則，`/lint-rule setup` 依語言建議現成 linter |
 | **v26.12.5** | 2026-12-22 | **入口只剩 `/go`**：不加字接著做或拿下一個 WBS 任務；加需求自己分成修 bug、小改、一個功能、一批功能、只記進 WBS。新功能會連同 WBS 那一列一起給你確認，不再漏記。WORKFLOW.md 開頭改成一個入口 |
 | **v26.12.4** | 2026-12-22 | **Agent**：移植 claude-GUNDAM-zh-tw 的角色 agent 並改成中文與本 repo 的路徑；七個隨 preset 安裝並接進指令，八個用 `blackcat --team` 加裝；舊的英文版 code-reviewer、doc-updater、e2e-runner、security-reviewer、tdd-guide 由新的取代，舊專案自動換掉（舊檔在 backups）。**修 bug**：新增 `/debug`，bug-investigator 加上對半切、可推翻的假設、證實機制（參考 pstack 與 GUNDAM）。**WBS**：進度與下一個任務改由 `wbs.sh` 計算並檢查格式；新增「模組」欄、任務名稱寫法。**前端**：同步反 AI 感新規則（字重最多 600、動手前先確認方向）、新增效果庫 `effects.md` 與 `unslop` skill |
